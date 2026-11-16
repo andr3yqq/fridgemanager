@@ -21,6 +21,22 @@ This project currently in development, so some features may not work correctly o
 - REST API
 - React
 
+## Backend configuration
+
+The backend reads its environment-specific settings from environment variables and fails at startup if a
+required one is missing.
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DB_URL` | yes | JDBC URL, for example `jdbc:postgresql://localhost:5434/fridgedb2` |
+| `DB_USERNAME` | yes | Database user |
+| `DB_PASSWORD` | yes | Database password |
+| `JWT_SECRET` | yes | Base64-encoded HMAC signing key (at least 256 bits), for example `openssl rand -base64 48` |
+| `FRONTEND_URL` | no | Allowed CORS origin, defaults to `http://localhost:3000` |
+
+The database schema is managed by Flyway (`src/main/resources/db/migration`) and applied at startup. Hibernate only
+validates it. A database created before Flyway was introduced is baselined at version 1 on first start.
+
 ## Backend history pagination
 
 The item history endpoints accept `offset` (default `0`) and `limit` (default `50`, maximum `100`):
