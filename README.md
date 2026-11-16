@@ -14,7 +14,7 @@ This project currently in development, so some features may not work correctly o
 - RESTful API for frontend integration
 
 ## Technologies Used
-- Java 17+
+- Java 25
 - Spring Boot
 - PostgreSQL
 - Hibernate (JPA)
