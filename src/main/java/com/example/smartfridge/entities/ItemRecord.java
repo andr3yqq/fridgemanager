@@ -34,7 +34,7 @@ public class ItemRecord {
     private LocalDate expirationDate;
     @Column
     private LocalDate buyingDate;
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fridge_id")
     @DiffIgnore
     private Fridge fridge;

@@ -64,6 +64,7 @@ public class GroceryService {
         return groceryList;
     }
 
+    @Transactional(readOnly = true)
     public List<GroceryListDto> allLists() {
         Fridge userFridge = userUtils.getCurrentUserFridge();
         if (userFridge == null) {

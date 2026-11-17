@@ -49,6 +49,54 @@ public abstract class ApiIntegrationTest {
         return new Session(username, JsonPath.read(body, Paths.TOKEN_JSON_PATH), body);
     }
 
+    protected long createFridge(Session owner, String name) throws Exception {
+        return readLong(mockMvc.perform(json(owner.as(post(Paths.FRIDGE)), name))
+                .andExpect(status().isCreated())
+                .andReturn(), "$.id");
+    }
+
+    protected long addItem(Session user, String name, int quantity) throws Exception {
+        return readLong(mockMvc.perform(json(user.as(post(Paths.ITEMS)), """
+                        {"name":"%s","quantity":%d,"category":"Dairy","expirationDate":"2030-01-10"}
+                        """.formatted(name, quantity)))
+                .andExpect(status().isCreated())
+                .andReturn(), "$.id");
+    }
+
+    protected long createGroceryList(Session user, String name) throws Exception {
+        return readLong(mockMvc.perform(json(user.as(post(Paths.GROCERY_LISTS)), """
+                        {"name":"%s","description":"weekly"}
+                        """.formatted(name)))
+                .andExpect(status().isCreated())
+                .andReturn(), "$.id");
+    }
+
+    protected long addGroceryItem(Session user, long listId, String name) throws Exception {
+        return readLong(mockMvc.perform(json(user.as(post(Paths.groceryItems(listId))), """
+                        {"name":"%s","quantity":1,"category":"Dairy","purchased":false}
+                        """.formatted(name)))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn(), "$.id");
+    }
+
+    protected long invite(Session inviter, Session invited) throws Exception {
+        return readLong(mockMvc.perform(json(inviter.as(post(Paths.INVITES)), invited.username()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn(), "$.id");
+    }
+
+    protected void acceptInvite(Session invited, long inviteId) throws Exception {
+        mockMvc.perform(json(invited.as(post(Paths.INVITES + "/join")), String.valueOf(inviteId)))
+                .andExpect(status().is2xxSuccessful());
+    }
+
+    /** A second member of the owner's fridge. */
+    protected Session joinAsMember(Session owner, String prefix) throws Exception {
+        Session member = register(prefix);
+        acceptInvite(member, invite(owner, member));
+        return member;
+    }
+
     protected static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder builder, String body) {
         return builder.contentType(MediaType.APPLICATION_JSON).content(body);
     }

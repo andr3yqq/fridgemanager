@@ -33,11 +33,11 @@ public class GroceryList {
     @DiffIgnore
     private List<GroceryItem> items;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fridge_id")
     @DiffIgnore
     private Fridge fridge;
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     @DiffIgnore
     private User user;

@@ -22,7 +22,7 @@ public class Fridge {
     private Long id;
     @Column
     private String name;
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
     @OneToMany(mappedBy = "fridge")

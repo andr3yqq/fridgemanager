@@ -23,7 +23,7 @@ public class GroceryItem {
     private Integer quantity;
     private String category;
     private boolean purchased = false;
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "grocery_list_id")
     @DiffIgnore
     private GroceryList groceryList;
