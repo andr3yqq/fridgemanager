@@ -31,8 +31,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import com.example.smartfridge.exceptions.InvalidRequestException;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -337,10 +336,9 @@ class FridgeActivityServiceTests {
 
     @Test
     void getFridgeActivityRejectsExcessiveOffsetBeforeReadingHistory() {
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+        assertThrows(InvalidRequestException.class,
                 () -> fridgeActivityService.getFridgeActivity(PageRequest.of(101, 100)));
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         verifyNoInteractions(javers, userUtils, userLogsRepository, userLogMapper);
     }
 

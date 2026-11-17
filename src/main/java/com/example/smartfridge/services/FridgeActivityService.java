@@ -5,6 +5,7 @@ import com.example.smartfridge.dtos.UserLogRecordDto;
 import com.example.smartfridge.entities.*;
 import com.example.smartfridge.enums.AuditAction;
 import com.example.smartfridge.enums.AuditEntityType;
+import com.example.smartfridge.exceptions.InvalidRequestException;
 import com.example.smartfridge.mappers.UserLogMapper;
 import com.example.smartfridge.repositories.UserLogsRepository;
 import com.example.smartfridge.utils.UserUtils;
@@ -16,10 +17,8 @@ import org.javers.core.diff.changetype.*;
 import org.javers.core.metamodel.object.GlobalId;
 import org.javers.repository.jql.QueryBuilder;
 import org.springframework.data.domain.*;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -61,8 +60,7 @@ public class FridgeActivityService {
 
         long offset = effectivePageable.getOffset();
         if (offset > MAX_OFFSET) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Activity offset exceeds " + MAX_OFFSET);
+            throw new InvalidRequestException("Activity offset exceeds " + MAX_OFFSET);
         }
         int fetchCount = (int) offset + size + 1;
         Fridge fridge = userUtils.getCurrentUserFridge();
