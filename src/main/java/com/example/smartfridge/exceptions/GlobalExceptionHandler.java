@@ -40,7 +40,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({UsernameNotFoundException.class, FridgeNotFoundException.class, ItemNotFoundException.class,
             UserDoesNotHaveFridgeException.class, GroceryItemNotFoundException.class,
-            GroceryListNotFoundException.class})
+            GroceryListNotFoundException.class, InviteNotOwnedException.class})
     public ProblemDetail handleNotFoundException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
@@ -65,8 +65,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "The resource was modified by someone else. Reload it and try again");
     }
 
-    @ExceptionHandler({InviteNotOwnedException.class, UserIsNotOwnerOfFridgeException.class,
-            UserIsOwnerOfThisFridgeException.class, UserDoesNotHaveAccessToFridgeException.class,
+    // 403 is only used inside the caller's own household (a member doing something reserved for the owner).
+    // Anything belonging to another household is a 404, see the not-found handler.
+    @ExceptionHandler({UserIsNotOwnerOfFridgeException.class, UserIsOwnerOfThisFridgeException.class,
             UserIsNotOwnerOfGroceryListException.class})
     public ProblemDetail handleForbiddenException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());

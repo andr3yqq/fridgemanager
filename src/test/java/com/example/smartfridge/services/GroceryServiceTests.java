@@ -128,8 +128,9 @@ class GroceryServiceTests {
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
         when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
 
-        assertThrows(UserDoesNotHaveAccessToFridgeException.class,
+        assertThrows(GroceryListNotFoundException.class,
                 () -> groceryService.getListById(groceryList.getId()));
+        verifyNoInteractions(groceryListMapper);
     }
 
     @Test
@@ -189,6 +190,7 @@ class GroceryServiceTests {
 
     @Test
     void deleteListThrowsWhenCurrentUserDoesNotOwnList() {
+        otherUser.setFridge(fridge);
         when(userUtils.getUserFromAuthentication()).thenReturn(otherUser);
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
 
@@ -203,7 +205,7 @@ class GroceryServiceTests {
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
 
-        assertThrows(UserIsNotOwnerOfGroceryListException.class,
+        assertThrows(GroceryListNotFoundException.class,
                 () -> groceryService.deleteList(groceryList.getId()));
         verify(groceryListRepository, never()).delete(any(GroceryList.class));
     }

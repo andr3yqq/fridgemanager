@@ -200,11 +200,11 @@ public class FridgeService {
     public UserDto joinFridge(Long inviteId) {
         User user = userUtils.getUserFromAuthentication();
         FridgeInvites invite = fridgeInvitesRepository.findById(inviteId).orElseThrow(() -> new InviteNotOwnedException("Invite not found"));
+        if (!user.getId().equals(invite.getInvitedUser().getId())) {
+            throw new InviteNotOwnedException("Invite not found");
+        }
         if (user.getFridge() != null) {
             throw new UserAlreadyHasFridgeException("User already has a fridge");
-        }
-        if (!user.getId().equals(invite.getInvitedUser().getId())) {
-            throw new InviteNotOwnedException("User is not invited to the fridge");
         }
         if (!invite.getStatus().equals(FridgeInviteStatus.INVITED)) {
             throw new InviteAlreadyProcessedException("Invite is no longer valid");

@@ -56,25 +56,19 @@ public abstract class ApiIntegrationTest {
     }
 
     protected long addItem(Session user, String name, int quantity) throws Exception {
-        return readLong(mockMvc.perform(json(user.as(post(Paths.ITEMS)), """
-                        {"name":"%s","quantity":%d,"category":"Dairy","expirationDate":"2030-01-10"}
-                        """.formatted(name, quantity)))
+        return readLong(mockMvc.perform(json(user.as(post(Paths.ITEMS)), TestBodies.item(name, quantity)))
                 .andExpect(status().isCreated())
                 .andReturn(), "$.id");
     }
 
     protected long createGroceryList(Session user, String name) throws Exception {
-        return readLong(mockMvc.perform(json(user.as(post(Paths.GROCERY_LISTS)), """
-                        {"name":"%s","description":"weekly"}
-                        """.formatted(name)))
+        return readLong(mockMvc.perform(json(user.as(post(Paths.GROCERY_LISTS)), TestBodies.groceryList(name)))
                 .andExpect(status().isCreated())
                 .andReturn(), "$.id");
     }
 
     protected long addGroceryItem(Session user, long listId, String name) throws Exception {
-        return readLong(mockMvc.perform(json(user.as(post(Paths.groceryItems(listId))), """
-                        {"name":"%s","quantity":1,"category":"Dairy","purchased":false}
-                        """.formatted(name)))
+        return readLong(mockMvc.perform(json(user.as(post(Paths.groceryItems(listId))), TestBodies.groceryItem(name)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn(), "$.id");
     }
@@ -86,7 +80,7 @@ public abstract class ApiIntegrationTest {
     }
 
     protected void acceptInvite(Session invited, long inviteId) throws Exception {
-        mockMvc.perform(json(invited.as(post(Paths.INVITES + "/join")), String.valueOf(inviteId)))
+        mockMvc.perform(invited.as(Paths.acceptInvite(inviteId)))
                 .andExpect(status().is2xxSuccessful());
     }
 

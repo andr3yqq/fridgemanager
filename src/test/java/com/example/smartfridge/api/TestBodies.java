@@ -1,0 +1,32 @@
+package com.example.smartfridge.api;
+
+/** Request bodies used by the integration tests. */
+final class TestBodies {
+
+    static String item(String name, int quantity) {
+        return """
+                {"name":"%s","quantity":%d,"category":"Dairy","expirationDate":"2030-01-10"}
+                """.formatted(name, quantity);
+    }
+
+    static String groceryList(String name) {
+        return """
+                {"name":"%s","description":"weekly"}
+                """.formatted(name);
+    }
+
+    static String groceryItem(String name) {
+        return """
+                {"name":"%s","quantity":1,"category":"Dairy","purchased":false}
+                """.formatted(name);
+    }
+
+    static String moveToFridge(long groceryItemId) {
+        return """
+                [{"id":%d,"name":"Moved","quantity":1}]
+                """.formatted(groceryItemId);
+    }
+
+    private TestBodies() {
+    }
+}

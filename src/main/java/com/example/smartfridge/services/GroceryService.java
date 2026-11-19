@@ -40,15 +40,26 @@ public class GroceryService {
     private final UserUtils userUtils;
     private final Javers javers;
 
-    private void validateUserFridgeMembership(Long fridgeId) {
+    // A list or item in another household is reported exactly like one that does not exist,
+    // so IDs cannot be probed across households.
+    private void requireListInCurrentFridge(GroceryList groceryList) {
+        if (!isInCurrentFridge(groceryList)) {
+            throw new GroceryListNotFoundException("Grocery list not found");
+        }
+    }
+
+    private void requireItemInCurrentFridge(GroceryItem groceryItem) {
+        if (!isInCurrentFridge(groceryItem.getGroceryList())) {
+            throw new GroceryItemNotFoundException("Grocery item not found");
+        }
+    }
+
+    private boolean isInCurrentFridge(GroceryList groceryList) {
         Fridge userFridge = userUtils.getCurrentUserFridge();
         if (userFridge == null) {
             throw new UserDoesNotHaveFridgeException("User does not have a fridge");
         }
-        Long userFridgeId = userFridge.getId();
-        if (!Objects.equals(fridgeId, userFridgeId)) {
-            throw new UserDoesNotHaveAccessToFridgeException("User does not have access to fridge");
-        }
+        return Objects.equals(groceryList.getFridge().getId(), userFridge.getId());
     }
 
     private GroceryList validateListOwnership(Long listId) {
@@ -56,9 +67,12 @@ public class GroceryService {
         GroceryList groceryList = groceryListRepository.findById(listId).orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found"));
         boolean isPartOfFridge = user.getFridge() != null
                 && Objects.equals(user.getFridge().getId(), groceryList.getFridge().getId());
-        boolean isCreator = isPartOfFridge && Objects.equals(user.getId(), groceryList.getUser().getId());
+        if (!isPartOfFridge) {
+            throw new GroceryListNotFoundException("Grocery list not found");
+        }
+        boolean isCreator = Objects.equals(user.getId(), groceryList.getUser().getId());
         boolean isFridgeOwner = Objects.equals(user.getId(), groceryList.getFridge().getOwner().getId());
-        if (!isPartOfFridge || !(isCreator || isFridgeOwner)) {
+        if (!(isCreator || isFridgeOwner)) {
             throw new UserIsNotOwnerOfGroceryListException("User is not the owner of the grocery list");
         }
         return groceryList;
@@ -76,7 +90,7 @@ public class GroceryService {
     @Transactional(readOnly = true)
     public GroceryListDto getListById(Long id) {
         GroceryList groceryList = groceryListRepository.findById(id).orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found"));
-        validateUserFridgeMembership(groceryList.getFridge().getId());
+        requireListInCurrentFridge(groceryList);
         return groceryListMapper.toGroceryListDto(groceryList);
     }
 
@@ -84,7 +98,7 @@ public class GroceryService {
     public List<ItemChangeDto> getGroceryListHistory(Long id, int offset, int limit) {
         GroceryList groceryList = groceryListRepository.findById(id)
                 .orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found"));
-        validateUserFridgeMembership(groceryList.getFridge().getId());
+        requireListInCurrentFridge(groceryList);
         return getValueChangeHistory(id, GroceryList.class, offset, limit);
     }
 
@@ -92,7 +106,7 @@ public class GroceryService {
     public List<ItemChangeDto> getGroceryItemHistory(Long id, int offset, int limit) {
         GroceryItem groceryItem = groceryItemRepository.findById(id)
                 .orElseThrow(() -> new GroceryItemNotFoundException("Grocery item not found"));
-        validateUserFridgeMembership(groceryItem.getGroceryList().getFridge().getId());
+        requireItemInCurrentFridge(groceryItem);
         return getValueChangeHistory(id, GroceryItem.class, offset, limit);
     }
 
@@ -119,7 +133,7 @@ public class GroceryService {
     @Transactional(readOnly = true)
     public List<GroceryItemDto> getItemsByListId(Long id) {
         GroceryList groceryList = groceryListRepository.findById(id).orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found"));
-        validateUserFridgeMembership(groceryList.getFridge().getId());
+        requireListInCurrentFridge(groceryList);
         return groceryItemMapper.toGroceryItemDtoList(groceryList.getItems());
     }
 
@@ -155,7 +169,7 @@ public class GroceryService {
     public GroceryItemDto addItemToList(GroceryItemDto groceryItemDto, Long listId) {
         GroceryItem groceryItem = groceryItemMapper.toGroceryItem(groceryItemDto);
         GroceryList groceryList = groceryListRepository.findById(listId).orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found"));
-        validateUserFridgeMembership(groceryList.getFridge().getId());
+        requireListInCurrentFridge(groceryList);
         groceryItem.setId(null);
         groceryItem.setGroceryList(groceryList);
         return groceryItemMapper.toGroceryItemDto(groceryItemRepository.save(groceryItem));
@@ -179,8 +193,8 @@ public class GroceryService {
     @Transactional
     public GroceryItemDto toggleItemPurchased(Long itemId, boolean purchased) {
         GroceryItem groceryItem = groceryItemRepository.findById(itemId)
-                .orElseThrow(() -> new GroceryItemNotFoundException("Grocery item not found with id: " + itemId));
-        validateUserFridgeMembership(groceryItem.getGroceryList().getFridge().getId());
+                .orElseThrow(() -> new GroceryItemNotFoundException("Grocery item not found"));
+        requireItemInCurrentFridge(groceryItem);
         groceryItem.setPurchased(purchased);
         return groceryItemMapper.toGroceryItemDto(groceryItemRepository.save(groceryItem));
     }
@@ -189,8 +203,8 @@ public class GroceryService {
     @Transactional
     public List<ItemRecordDto> copyPurchasedItemsToFridge(Long listId, List<ItemRecordDto> purchasedItems) {
         GroceryList groceryList = groceryListRepository.findById(listId)
-                .orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found with id: " + listId));
-        validateUserFridgeMembership(groceryList.getFridge().getId());
+                .orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found"));
+        requireListInCurrentFridge(groceryList);
         List<ItemRecord> fridgeItemsToAdd = new ArrayList<>();
         for (ItemRecordDto purchasedItem : purchasedItems) {
             toggleItemPurchased(purchasedItem.getId(), false);

@@ -1,5 +1,11 @@
 package com.example.smartfridge.api;
 
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
 /** Routes used by the integration tests, kept in one place so a route change is a one-line edit. */
 final class Paths {
     static final String REGISTER = "/auth/register";
@@ -23,6 +29,38 @@ final class Paths {
 
     static String groceryItems(long listId) {
         return groceryList(listId) + "/items";
+    }
+
+    static String itemHistory(long id) {
+        return item(id) + "/history";
+    }
+
+    static String groceryListHistory(long listId) {
+        return groceryList(listId) + "/history";
+    }
+
+    static String groceryItem(long listId, long itemId) {
+        return groceryItems(listId) + "/" + itemId;
+    }
+
+    static String groceryItemUpdate(long listId, long itemId) {
+        return GROCERY_LISTS + "/items/" + itemId;
+    }
+
+    static String groceryItemHistory(long listId, long itemId) {
+        return GROCERY_LISTS + "/items/" + itemId + "/history";
+    }
+
+    static String moveToFridge(long listId) {
+        return groceryList(listId) + "/move-to-fridge";
+    }
+
+    static MockHttpServletRequestBuilder purchase(long listId, long itemId, boolean purchased) {
+        return patch(GROCERY_LISTS + "/items/" + itemId + "/purchase").param("purchased", String.valueOf(purchased));
+    }
+
+    static MockHttpServletRequestBuilder acceptInvite(long inviteId) {
+        return post(INVITES + "/join").contentType(MediaType.APPLICATION_JSON).content(String.valueOf(inviteId));
     }
 
     private Paths() {
