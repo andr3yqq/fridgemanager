@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -18,14 +20,23 @@ public class FridgeInvites {
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "invited_user_id")
+    @JoinColumn(name = "invited_user_id", nullable = false)
     private User invitedUser;
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "fridge_id")
+    @JoinColumn(name = "fridge_id", nullable = false)
     private Fridge fridge;
-    @Column
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
     private FridgeInviteStatus status;
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+    @Column(nullable = false)
+    private Instant expiresAt;
+
+    public boolean isExpiredAt(Instant now) {
+        return !expiresAt.isAfter(now);
+    }
 }

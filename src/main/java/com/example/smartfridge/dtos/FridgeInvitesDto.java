@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -16,4 +18,5 @@ public class FridgeInvitesDto {
     private String status;
     private Long invitedId;
     private Long fridgeId;
+    private Instant expiresAt;
 }

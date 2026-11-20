@@ -1,5 +1,6 @@
 package com.example.smartfridge.services;
 
+import com.example.smartfridge.config.AppProperties;
 import com.example.smartfridge.dtos.*;
 import com.example.smartfridge.entities.Fridge;
 import com.example.smartfridge.entities.FridgeInvites;
@@ -30,6 +31,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -49,6 +52,8 @@ public class FridgeService {
     private final UserUtils userUtils;
     private final FridgeActivityService fridgeActivityService;
     private final Javers javers;
+    private final Clock clock;
+    private final AppProperties appProperties;
 
     @Transactional(readOnly = true)
     public FridgeDto getCurrentUserFridgeDto() {
@@ -151,20 +156,34 @@ public class FridgeService {
         if (Objects.equals(currentUser.getId(), invitedUser.getId())) {
             throw new InviteConflictException("User cannot invite themselves");
         }
-        if (currentUser.getFridge() == null) {
+        Fridge fridge = currentUser.getFridge();
+        if (fridge == null) {
             throw new UserDoesNotHaveFridgeException("User does not have a fridge");
+        }
+        if (!Objects.equals(fridge.getOwner().getId(), currentUser.getId())) {
+            throw new UserIsNotOwnerOfFridgeException("Only the owner of the fridge can invite members");
         }
         if (invitedUser.getFridge() != null) {
             throw new UserAlreadyHasFridgeException("User already has a fridge");
         }
-        if (fridgeInvitesRepository.existsByFridgeAndUserAndInvitedUser(currentUser.getFridge(), currentUser, invitedUser)) {
-            throw new InviteConflictException("User already has an invite");
+        Instant now = clock.instant();
+        Optional<FridgeInvites> pending = fridgeInvitesRepository
+                .findByFridgeAndInvitedUserAndStatus(fridge, invitedUser, FridgeInviteStatus.INVITED);
+        if (pending.isPresent()) {
+            if (!pending.get().isExpiredAt(now)) {
+                throw new InviteConflictException("User already has an invite");
+            }
+            // Close the lapsed invite so a fresh one can be issued.
+            pending.get().setStatus(FridgeInviteStatus.EXPIRED);
+            fridgeInvitesRepository.saveAndFlush(pending.get());
         }
         FridgeInvites invite = new FridgeInvites();
-        invite.setFridge(currentUser.getFridge());
+        invite.setFridge(fridge);
         invite.setUser(currentUser);
         invite.setInvitedUser(invitedUser);
         invite.setStatus(FridgeInviteStatus.INVITED);
+        invite.setCreatedAt(now);
+        invite.setExpiresAt(now.plus(appProperties.invites().ttl()));
         fridgeInvitesRepository.save(invite);
         fridgeActivityService.recordUserLog(currentUser, AuditAction.USER_INVITED, AuditEntityType.USER, invitedUser.getId(),
                 invitedUser.getUsername(), Map.of(DetailsKeys.INVITED_BY, currentUser.getUsername()));
@@ -174,11 +193,12 @@ public class FridgeService {
     @Transactional(readOnly = true)
     public List<InvitesResponseDto> getInvitesForUser() {
         User currentUser = userUtils.getUserFromAuthentication();
-        List<FridgeInvites> invites = fridgeInvitesRepository.findAllByInvitedUser(currentUser);
+        List<FridgeInvites> invites = fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
+                currentUser, FridgeInviteStatus.INVITED, clock.instant());
 
         return invites.stream()
-                .filter(invite -> invite.getStatus().equals(FridgeInviteStatus.INVITED))
-                .map(invite -> new InvitesResponseDto(invite.getId(), invite.getUser().getUsername(), invite.getFridge().getName()))
+                .map(invite -> new InvitesResponseDto(invite.getId(), invite.getUser().getUsername(),
+                        invite.getFridge().getName(), invite.getExpiresAt()))
                 .toList();
     }
 
@@ -206,7 +226,7 @@ public class FridgeService {
         if (user.getFridge() != null) {
             throw new UserAlreadyHasFridgeException("User already has a fridge");
         }
-        if (!invite.getStatus().equals(FridgeInviteStatus.INVITED)) {
+        if (!invite.getStatus().equals(FridgeInviteStatus.INVITED) || invite.isExpiredAt(clock.instant())) {
             throw new InviteAlreadyProcessedException("Invite is no longer valid");
         }
         Fridge newFridge = fridgeRepository.findById(invite.getFridge().getId())

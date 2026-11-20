@@ -59,6 +59,10 @@ final class Paths {
         return patch(GROCERY_LISTS + "/items/" + itemId + "/purchase").param("purchased", String.valueOf(purchased));
     }
 
+    static MockHttpServletRequestBuilder invite(String username) {
+        return post(INVITES).contentType(MediaType.APPLICATION_JSON).content(username);
+    }
+
     static MockHttpServletRequestBuilder acceptInvite(long inviteId) {
         return post(INVITES + "/join").contentType(MediaType.APPLICATION_JSON).content(String.valueOf(inviteId));
     }

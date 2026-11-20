@@ -1,5 +1,6 @@
 package com.example.smartfridge.services;
 
+import com.example.smartfridge.config.AppProperties;
 import com.example.smartfridge.dtos.*;
 import com.example.smartfridge.entities.Fridge;
 import com.example.smartfridge.entities.FridgeInvites;
@@ -26,7 +27,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -35,7 +35,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -80,7 +84,9 @@ class FridgeServiceTests {
     @Mock
     private Javers javers;
 
-    @InjectMocks
+        private static final Instant NOW = Instant.parse("2026-09-20T10:00:00Z");
+    private static final Duration INVITE_TTL = Duration.ofDays(7);
+
     private FridgeService fridgeService;
 
     private User user;
@@ -88,7 +94,11 @@ class FridgeServiceTests {
     private Fridge fridge;
 
     @BeforeEach
-    void setUp() {
+        void setUp() {
+        fridgeService = new FridgeService(itemRepository, itemMapper, fridgeMapper, fridgeInvitesMapper,
+                userRepository, fridgeRepository, fridgeInvitesRepository, userMapper, userUtils,
+                fridgeActivityService, javers, Clock.fixed(NOW, ZoneOffset.UTC),
+                new AppProperties(new AppProperties.Invites(INVITE_TTL)));
         user = new User();
         user.setId(1L);
         user.setUsername("current");
@@ -398,7 +408,8 @@ class FridgeServiceTests {
         FridgeInvitesDto expected = new FridgeInvitesDto();
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
         when(userRepository.findUserByUsername(otherUser.getUsername())).thenReturn(Optional.of(otherUser));
-        when(fridgeInvitesRepository.existsByFridgeAndUserAndInvitedUser(fridge, user, otherUser)).thenReturn(false);
+        when(fridgeInvitesRepository.findByFridgeAndInvitedUserAndStatus(fridge, otherUser, FridgeInviteStatus.INVITED))
+                .thenReturn(Optional.empty());
         when(fridgeInvitesMapper.toDto(any(FridgeInvites.class))).thenReturn(expected);
 
         assertSame(expected, fridgeService.inviteUser(otherUser.getUsername()));
@@ -409,7 +420,43 @@ class FridgeServiceTests {
         assertSame(fridge, invite.getFridge());
         assertSame(user, invite.getUser());
         assertSame(otherUser, invite.getInvitedUser());
-        assertEquals(FridgeInviteStatus.INVITED, invite.getStatus());
+                assertEquals(FridgeInviteStatus.INVITED, invite.getStatus());
+        assertEquals(NOW, invite.getCreatedAt());
+        assertEquals(NOW.plus(INVITE_TTL), invite.getExpiresAt());
+    }
+
+    @Test
+    void inviteUserRejectsMemberWhoIsNotTheOwner() {
+        fridge.setOwner(otherUser);
+        User invited = new User();
+        invited.setId(3L);
+        invited.setUsername("invited");
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(userRepository.findUserByUsername("invited")).thenReturn(Optional.of(invited));
+
+        assertThrows(UserIsNotOwnerOfFridgeException.class, () -> fridgeService.inviteUser("invited"));
+
+        verifyNoInteractions(fridgeInvitesRepository, fridgeInvitesMapper, fridgeActivityService);
+    }
+
+    @Test
+    void inviteUserReplacesAnExpiredPendingInvite() {
+        otherUser.setFridge(null);
+        FridgeInvites lapsed = invite(39L, user, otherUser, fridge, FridgeInviteStatus.INVITED);
+        lapsed.setExpiresAt(NOW);
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(userRepository.findUserByUsername(otherUser.getUsername())).thenReturn(Optional.of(otherUser));
+        when(fridgeInvitesRepository.findByFridgeAndInvitedUserAndStatus(fridge, otherUser, FridgeInviteStatus.INVITED))
+                .thenReturn(Optional.of(lapsed));
+
+        fridgeService.inviteUser(otherUser.getUsername());
+
+        assertEquals(FridgeInviteStatus.EXPIRED, lapsed.getStatus());
+        verify(fridgeInvitesRepository).saveAndFlush(lapsed);
+        ArgumentCaptor<FridgeInvites> captor = ArgumentCaptor.forClass(FridgeInvites.class);
+        verify(fridgeInvitesRepository).save(captor.capture());
+        assertEquals(FridgeInviteStatus.INVITED, captor.getValue().getStatus());
+        assertEquals(NOW.plus(INVITE_TTL), captor.getValue().getExpiresAt());
     }
 
     @Test
@@ -441,7 +488,9 @@ class FridgeServiceTests {
     void inviteUserThrowsWhenInviteAlreadyExists() {
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
         when(userRepository.findUserByUsername(otherUser.getUsername())).thenReturn(Optional.of(otherUser));
-        when(fridgeInvitesRepository.existsByFridgeAndUserAndInvitedUser(fridge, user, otherUser)).thenReturn(true);
+        otherUser.setFridge(null);
+        when(fridgeInvitesRepository.findByFridgeAndInvitedUserAndStatus(fridge, otherUser, FridgeInviteStatus.INVITED))
+                .thenReturn(Optional.of(invite(39L, user, otherUser, fridge, FridgeInviteStatus.INVITED)));
 
         assertThrows(InviteConflictException.class, () -> fridgeService.inviteUser(otherUser.getUsername()));
         verify(fridgeInvitesRepository, never()).save(any());
@@ -465,24 +514,41 @@ class FridgeServiceTests {
     @Test
     void getInvitesForUserReturnsEmptyListWhenThereAreNoInvites() {
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
-        when(fridgeInvitesRepository.findAllByInvitedUser(user)).thenReturn(List.of());
+        when(fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(user, FridgeInviteStatus.INVITED, NOW))
+                .thenReturn(List.of());
 
         assertTrue(fridgeService.getInvitesForUser().isEmpty());
     }
 
     @Test
-    void getInvitesForUserReturnsOnlyPendingInvites() {
+        void getInvitesForUserAsksOnlyForPendingUnexpiredInvitesAndMapsThem() {
         FridgeInvites pending = invite(40L, user, otherUser, fridge, FridgeInviteStatus.INVITED);
-        FridgeInvites accepted = invite(41L, user, otherUser, fridge, FridgeInviteStatus.ACCEPTED);
         when(userUtils.getUserFromAuthentication()).thenReturn(otherUser);
-        when(fridgeInvitesRepository.findAllByInvitedUser(otherUser)).thenReturn(List.of(pending, accepted));
+        when(fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
+                otherUser, FridgeInviteStatus.INVITED, NOW)).thenReturn(List.of(pending));
 
         List<InvitesResponseDto> result = fridgeService.getInvitesForUser();
 
         assertEquals(1, result.size());
         assertEquals(40L, result.getFirst().getId());
         assertEquals(user.getUsername(), result.getFirst().getUsername());
-        assertEquals(fridge.getName(), result.getFirst().getFridgeName());
+                assertEquals(fridge.getName(), result.getFirst().getFridgeName());
+        assertEquals(pending.getExpiresAt(), result.getFirst().getExpiresAt());
+    }
+
+    @Test
+    void joinFridgeRejectsExpiredInviteWithoutJoining() {
+        user.setFridge(null);
+        FridgeInvites invite = invite(40L, otherUser, user, fridge, FridgeInviteStatus.INVITED);
+        invite.setExpiresAt(NOW.minusSeconds(1));
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(fridgeInvitesRepository.findById(invite.getId())).thenReturn(Optional.of(invite));
+
+        assertThrows(InviteAlreadyProcessedException.class, () -> fridgeService.joinFridge(invite.getId()));
+
+        assertNull(user.getFridge());
+        verify(fridgeInvitesRepository, never()).save(any());
+        verifyNoInteractions(fridgeRepository, userRepository, userMapper, fridgeActivityService);
     }
 
     @Test
@@ -636,7 +702,9 @@ class FridgeServiceTests {
         invite.setUser(inviter);
         invite.setInvitedUser(invitedUser);
         invite.setFridge(invitedFridge);
-        invite.setStatus(status);
+                invite.setStatus(status);
+        invite.setCreatedAt(NOW.minus(Duration.ofDays(1)));
+        invite.setExpiresAt(NOW.plus(Duration.ofDays(6)));
         return invite;
     }
 }

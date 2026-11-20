@@ -3,18 +3,23 @@ package com.example.smartfridge.repositories;
 import com.example.smartfridge.entities.Fridge;
 import com.example.smartfridge.entities.FridgeInvites;
 import com.example.smartfridge.entities.User;
+import com.example.smartfridge.enums.FridgeInviteStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface FridgeInvitesRepository extends JpaRepository<FridgeInvites, Long> {
     @EntityGraph(attributePaths = {"user", "fridge"})
-    List<FridgeInvites> findAllByInvitedUser(User invitedUser);
+    List<FridgeInvites> findAllByInvitedUserAndStatusAndExpiresAtAfter(User invitedUser, FridgeInviteStatus status,
+                                                                       Instant now);
 
-    boolean existsByFridgeAndUserAndInvitedUser(Fridge fridge, User currentUser, User invitedUser);
+    Optional<FridgeInvites> findByFridgeAndInvitedUserAndStatus(Fridge fridge, User invitedUser,
+                                                                FridgeInviteStatus status);
 
     void deleteByFridge(Fridge fridge);
 }

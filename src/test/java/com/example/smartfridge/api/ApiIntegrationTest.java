@@ -74,7 +74,7 @@ public abstract class ApiIntegrationTest {
     }
 
     protected long invite(Session inviter, Session invited) throws Exception {
-        return readLong(mockMvc.perform(json(inviter.as(post(Paths.INVITES)), invited.username()))
+        return readLong(mockMvc.perform(inviter.as(Paths.invite(invited.username())))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn(), "$.id");
     }
