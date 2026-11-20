@@ -126,7 +126,7 @@ public class FridgeService {
             throw new UserAlreadyHasFridgeException("User already has a fridge");
         }
         Fridge fridge = new Fridge();
-        fridge.setName(fridgeName);
+        fridge.setName(fridgeName.strip());
         fridge.setOwner(user);
         fridgeRepository.save(fridge);
         user.setFridge(fridge);

@@ -11,7 +11,7 @@ import org.mapstruct.Named;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = StringTrimmer.class)
 public interface GroceryListMapper {
     @Mapping(source = "fridge.id", target = "fridgeId")
     @Mapping(source = "user.id", target = "userId")

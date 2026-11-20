@@ -31,6 +31,7 @@ public class UserLogRecord {
     @JoinColumn(name = "user_id")
     private User user;
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private AuditAction action;
     @Enumerated(EnumType.STRING)
     private AuditEntityType entityType;
@@ -40,6 +41,7 @@ public class UserLogRecord {
     @Column(columnDefinition = "jsonb")
     private Map<String, String> details;
 
+    @Column(nullable = false)
     private Instant timestamp;
 
 

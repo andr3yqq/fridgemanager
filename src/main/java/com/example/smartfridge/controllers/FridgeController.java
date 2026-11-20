@@ -4,6 +4,11 @@ package com.example.smartfridge.controllers;
 import com.example.smartfridge.dtos.*;
 import com.example.smartfridge.services.FridgeActivityService;
 import com.example.smartfridge.services.FridgeService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,8 +40,8 @@ public class FridgeController {
     }
 
     @PostMapping
-    public ResponseEntity<FridgeDto> createFridge(@RequestBody String fridgeName) {
-        FridgeDto createdFridge = fridgeService.createFridge(fridgeName);
+    public ResponseEntity<FridgeDto> createFridge(@Valid @RequestBody CreateFridgeRequest request) {
+        FridgeDto createdFridge = fridgeService.createFridge(request.name());
         return ResponseEntity.created(URI.create("/fridge/" + createdFridge.getId())).body(createdFridge);
     }
 
@@ -52,12 +57,12 @@ public class FridgeController {
     }
 
     @PostMapping("/invites")
-    public ResponseEntity<FridgeInvitesDto> inviteUser(@RequestBody String username) {
-        return ResponseEntity.ok(fridgeService.inviteUser(username));
+    public ResponseEntity<FridgeInvitesDto> inviteUser(@Valid @RequestBody InviteRequest request) {
+        return ResponseEntity.ok(fridgeService.inviteUser(request.username()));
     }
 
     @PostMapping("/invites/join")
-    public ResponseEntity<UserDto> joinFridge(@RequestBody Long inviteId) {
+    public ResponseEntity<UserDto> joinFridge(@RequestBody @NotNull @Positive Long inviteId) {
         return ResponseEntity.ok(fridgeService.joinFridge(inviteId));
     }
 
@@ -67,30 +72,32 @@ public class FridgeController {
     }
 
     @GetMapping("/items/{id}")
-    public ResponseEntity<ItemRecordDto> getItem(@PathVariable Long id) {
+    public ResponseEntity<ItemRecordDto> getItem(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(fridgeService.getItemById(id));
     }
 
     @GetMapping("/items/{id}/history")
-    public ResponseEntity<List<ItemChangeDto>> getItemHistory(@PathVariable Long id,
-                                                              @RequestParam(defaultValue = "0") int offset,
-                                                              @RequestParam(defaultValue = "50") int limit) {
+    public ResponseEntity<List<ItemChangeDto>> getItemHistory(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "0") @Min(0) int offset,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(FieldLimits.MAX_HISTORY_PAGE) int limit) {
         return ResponseEntity.ok(fridgeService.getItemHistory(id, offset, limit));
     }
 
     @PostMapping("/items")
-    public ResponseEntity<ItemRecordDto> createItem(@RequestBody ItemRecordDto itemRecordDto) {
+    public ResponseEntity<ItemRecordDto> createItem(@Valid @RequestBody ItemRecordDto itemRecordDto) {
         ItemRecordDto createdItem = fridgeService.createItem(itemRecordDto);
         return ResponseEntity.created(URI.create("/items/" + createdItem.getId())).body(createdItem);
     }
 
     @PutMapping("/items/{id}")
-    public ResponseEntity<ItemRecordDto> updateItem(@PathVariable Long id, @RequestBody ItemRecordDto itemRecordDto) {
+    public ResponseEntity<ItemRecordDto> updateItem(@PathVariable @Positive Long id,
+                                                    @Valid @RequestBody ItemRecordDto itemRecordDto) {
         return ResponseEntity.ok(fridgeService.updateItem(id, itemRecordDto));
     }
 
     @DeleteMapping("/items/{id}")
-    public ResponseEntity<ItemRecordDto> deleteItem(@PathVariable Long id) {
+    public ResponseEntity<ItemRecordDto> deleteItem(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(fridgeService.deleteItem(id));
     }
 

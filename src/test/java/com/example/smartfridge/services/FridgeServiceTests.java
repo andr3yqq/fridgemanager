@@ -35,6 +35,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -270,7 +271,7 @@ class FridgeServiceTests {
 
     @Test
     void createItemClearsIdAssociatesCurrentFridgeAndMapsSavedItem() {
-        ItemRecordDto input = new ItemRecordDto(99L, "Milk", "Whole", 2, "Dairy", 2.5,
+        ItemRecordDto input = new ItemRecordDto(99L, "Milk", "Whole", 2, "Dairy", new BigDecimal("2.50"),
                 LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 19), null);
         ItemRecord item = new ItemRecord();
         ItemRecordDto expected = new ItemRecordDto();
@@ -301,7 +302,7 @@ class FridgeServiceTests {
     @Test
     void updateItemMapsDtoAndSavesItem() {
         ItemRecord item = item(fridge);
-        ItemRecordDto update = new ItemRecordDto(30L, "Bread", "Sourdough", 1, "Bakery", 3.0,
+        ItemRecordDto update = new ItemRecordDto(30L, "Bread", "Sourdough", 1, "Bakery", new BigDecimal("3.00"),
                 LocalDate.of(2026, 9, 26), LocalDate.of(2026, 9, 19), fridge.getId());
         ItemRecordDto expected = new ItemRecordDto();
         givenCurrentFridgeAndItem(item);

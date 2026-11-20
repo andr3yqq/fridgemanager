@@ -50,7 +50,7 @@ public abstract class ApiIntegrationTest {
     }
 
     protected long createFridge(Session owner, String name) throws Exception {
-        return readLong(mockMvc.perform(json(owner.as(post(Paths.FRIDGE)), name))
+        return readLong(mockMvc.perform(json(owner.as(post(Paths.FRIDGE)), TestBodies.fridge(name)))
                 .andExpect(status().isCreated())
                 .andReturn(), "$.id");
     }

@@ -60,7 +60,8 @@ final class Paths {
     }
 
     static MockHttpServletRequestBuilder invite(String username) {
-        return post(INVITES).contentType(MediaType.APPLICATION_JSON).content(username);
+        return post(INVITES).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"" + username + "\"}");
     }
 
     static MockHttpServletRequestBuilder acceptInvite(long inviteId) {

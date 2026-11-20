@@ -4,6 +4,7 @@ import com.example.smartfridge.dtos.GroceryItemDto;
 import com.example.smartfridge.dtos.GroceryListDto;
 import com.example.smartfridge.dtos.ItemChangeDto;
 import com.example.smartfridge.dtos.ItemRecordDto;
+import com.example.smartfridge.dtos.MoveToFridgeItemRequest;
 import com.example.smartfridge.entities.*;
 import com.example.smartfridge.exceptions.*;
 import com.example.smartfridge.mappers.GroceryItemMapper;
@@ -144,8 +145,8 @@ public class GroceryService {
             throw new UserDoesNotHaveFridgeException("User does not have a fridge");
         }
         GroceryList groceryList = new GroceryList();
-        groceryList.setName(groceryListName);
-        groceryList.setDescription(description);
+        groceryList.setName(groceryListName.strip());
+        groceryList.setDescription(description == null ? null : description.strip());
         groceryList.setFridge(user.getFridge());
         groceryList.setUser(user);
         return groceryListMapper.toGroceryListDto(groceryListRepository.save(groceryList));
@@ -201,20 +202,26 @@ public class GroceryService {
 
     //copies purchased items to fridge and marks them as not purchased for future list use
     @Transactional
-    public List<ItemRecordDto> copyPurchasedItemsToFridge(Long listId, List<ItemRecordDto> purchasedItems) {
+    public List<ItemRecordDto> copyPurchasedItemsToFridge(Long listId, List<MoveToFridgeItemRequest> purchasedItems) {
         GroceryList groceryList = groceryListRepository.findById(listId)
                 .orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found"));
         requireListInCurrentFridge(groceryList);
         List<ItemRecord> fridgeItemsToAdd = new ArrayList<>();
-        for (ItemRecordDto purchasedItem : purchasedItems) {
-            toggleItemPurchased(purchasedItem.getId(), false);
+        for (MoveToFridgeItemRequest purchasedItem : purchasedItems) {
+            GroceryItem groceryItem = groceryItemRepository.findById(purchasedItem.groceryItemId())
+                    .orElseThrow(() -> new GroceryItemNotFoundException("Grocery item not found"));
+            if (!Objects.equals(groceryItem.getGroceryList().getId(), groceryList.getId())) {
+                throw new GroceryItemNotFoundException("Grocery item not found");
+            }
+            groceryItem.setPurchased(false);
+            groceryItemRepository.save(groceryItem);
             ItemRecord fridgeItem = new ItemRecord();
-            fridgeItem.setName(purchasedItem.getName());
-            fridgeItem.setDescription(purchasedItem.getDescription());
-            fridgeItem.setQuantity(purchasedItem.getQuantity());
-            fridgeItem.setCategory(purchasedItem.getCategory());
-            fridgeItem.setPrice(purchasedItem.getPrice());
-            fridgeItem.setExpirationDate(purchasedItem.getExpirationDate());
+            fridgeItem.setName(purchasedItem.name().strip());
+            fridgeItem.setDescription(purchasedItem.description() == null ? null : purchasedItem.description().strip());
+            fridgeItem.setQuantity(purchasedItem.quantity());
+            fridgeItem.setCategory(purchasedItem.category() == null ? null : purchasedItem.category().strip());
+            fridgeItem.setPrice(purchasedItem.price());
+            fridgeItem.setExpirationDate(purchasedItem.expirationDate());
             fridgeItem.setBuyingDate(LocalDate.now());
             fridgeItem.setFridge(groceryList.getFridge());
             fridgeItemsToAdd.add(fridgeItem);

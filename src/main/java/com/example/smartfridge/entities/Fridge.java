@@ -1,5 +1,6 @@
 package com.example.smartfridge.entities;
 
+import com.example.smartfridge.dtos.FieldLimits;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,10 +21,10 @@ public class Fridge {
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "fridge_id")
     private Long id;
-    @Column
+    @Column(nullable = false, length = FieldLimits.NAME)
     private String name;
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "owner_id")
+    @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
     @OneToMany(mappedBy = "fridge")
     private List<User> users = new ArrayList<>();

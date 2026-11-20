@@ -97,7 +97,7 @@ class ErrorHandlingIntegrationTests extends ApiIntegrationTest {
     @Test
     void activityOffsetBeyondLimitReturns400() throws Exception {
         Session user = register("offset");
-        mockMvc.perform(json(user.as(post(Paths.FRIDGE)), "Home")).andExpect(status().isCreated());
+        createFridge(user, "Home");
         mockMvc.perform(user.as(get(Paths.ACTIVITY).param("page", "101").param("size", "100")))
                 .andExpect(status().isBadRequest());
     }

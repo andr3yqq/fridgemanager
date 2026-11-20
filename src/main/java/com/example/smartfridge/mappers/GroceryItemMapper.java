@@ -8,7 +8,7 @@ import org.mapstruct.MappingTarget;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = StringTrimmer.class)
 public interface GroceryItemMapper {
     GroceryItemDto toGroceryItemDto(GroceryItem groceryItem);
 

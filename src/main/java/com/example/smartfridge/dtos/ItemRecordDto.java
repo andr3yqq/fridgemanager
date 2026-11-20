@@ -1,25 +1,53 @@
 package com.example.smartfridge.dtos;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
-
 public class ItemRecordDto {
+    // Server-owned: returned in responses, ignored in request bodies.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
+    @NotBlank
+    @Size(max = FieldLimits.NAME)
     private String name;
+    @Size(max = FieldLimits.DESCRIPTION)
     private String description;
+    @NotNull
+    @Positive
+    @Max(FieldLimits.MAX_QUANTITY)
     private Integer quantity;
+    @Size(max = FieldLimits.CATEGORY)
     private String category;
-    private Double price;
+    @DecimalMin("0.00")
+    @Digits(integer = 8, fraction = 2)
+    private BigDecimal price;
     private LocalDate expirationDate;
     private LocalDate buyingDate;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long fridgeId;
+
+    @JsonIgnore
+    @AssertTrue(message = "expirationDate must not be before buyingDate")
+    public boolean isExpirationDateValid() {
+        return expirationDate == null || buyingDate == null || !expirationDate.isBefore(buyingDate);
+    }
 }

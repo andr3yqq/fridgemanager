@@ -4,6 +4,7 @@ import com.example.smartfridge.dtos.GroceryItemDto;
 import com.example.smartfridge.dtos.GroceryListDto;
 import com.example.smartfridge.dtos.ItemChangeDto;
 import com.example.smartfridge.dtos.ItemRecordDto;
+import com.example.smartfridge.dtos.MoveToFridgeItemRequest;
 import com.example.smartfridge.entities.*;
 import com.example.smartfridge.exceptions.*;
 import com.example.smartfridge.mappers.GroceryItemMapper;
@@ -23,6 +24,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -311,8 +313,8 @@ class GroceryServiceTests {
         GroceryItem groceryItem = new GroceryItem();
         groceryItem.setId(30L);
         groceryItem.setGroceryList(groceryList);
-        ItemRecordDto purchased = new ItemRecordDto(30L, "Milk", "Whole", 2, "Dairy", 2.5,
-                LocalDate.of(2026, 9, 25), null, fridge.getId());
+        MoveToFridgeItemRequest purchased = new MoveToFridgeItemRequest(30L, "Milk", "Whole", 2, "Dairy",
+                new BigDecimal("2.50"), LocalDate.of(2026, 9, 25));
         ItemRecordDto expected = new ItemRecordDto();
         ItemRecord savedItem = new ItemRecord();
         givenCurrentFridge();
@@ -332,8 +334,8 @@ class GroceryServiceTests {
         assertEquals("Whole", copied.getDescription());
         assertEquals(2, copied.getQuantity());
         assertEquals("Dairy", copied.getCategory());
-        assertEquals(2.5, copied.getPrice());
-        assertEquals(purchased.getExpirationDate(), copied.getExpirationDate());
+        assertEquals(new BigDecimal("2.50"), copied.getPrice());
+        assertEquals(purchased.expirationDate(), copied.getExpirationDate());
         assertEquals(LocalDate.now(), copied.getBuyingDate());
         assertSame(fridge, copied.getFridge());
     }

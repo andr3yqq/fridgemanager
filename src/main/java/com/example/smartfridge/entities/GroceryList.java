@@ -1,5 +1,6 @@
 package com.example.smartfridge.entities;
 
+import com.example.smartfridge.dtos.FieldLimits;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,8 +21,9 @@ public class GroceryList {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;
-    @Column
+    @Column(nullable = false, length = FieldLimits.NAME)
     private String name;
+    @Column(length = FieldLimits.DESCRIPTION)
     private String description;
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -34,11 +36,11 @@ public class GroceryList {
     private List<GroceryItem> items;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "fridge_id")
+    @JoinColumn(name = "fridge_id", nullable = false)
     @DiffIgnore
     private Fridge fridge;
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     @DiffIgnore
     private User user;
 

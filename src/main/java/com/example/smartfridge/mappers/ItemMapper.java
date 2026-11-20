@@ -10,7 +10,7 @@ import org.mapstruct.Named;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = StringTrimmer.class)
 public interface ItemMapper {
 
     @Mapping(source = "fridge.id", target = "fridgeId")
