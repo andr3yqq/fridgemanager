@@ -15,6 +15,12 @@ final class TestBodies {
                 """.formatted(name, quantity);
     }
 
+    static String item(String name, int quantity, long version) {
+        return """
+                {"name":"%s","quantity":%d,"category":"Dairy","expirationDate":"2030-01-10","version":%d}
+                """.formatted(name, quantity, version);
+    }
+
     static String groceryList(String name) {
         return """
                 {"name":"%s","description":"weekly"}

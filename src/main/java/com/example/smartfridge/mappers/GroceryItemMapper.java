@@ -14,8 +14,17 @@ public interface GroceryItemMapper {
 
     List<GroceryItemDto> toGroceryItemDtoList(List<GroceryItem> groceryItems);
 
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "groceryList", ignore = true)
     GroceryItem toGroceryItem(GroceryItemDto groceryItemDto);
 
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "groceryList", ignore = true)
     void updateGroceryItemFromDto(GroceryItemDto groceryItemDto, @MappingTarget GroceryItem groceryItem);

@@ -16,6 +16,10 @@ public interface ItemMapper {
     @Mapping(source = "fridge.id", target = "fridgeId")
     ItemRecordDto toItemRecordDto(ItemRecord itemRecord);
 
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     @Mapping(source = "fridgeId", target = "fridge", qualifiedByName = "fridgeIdToFridge")
     ItemRecord toItemRecord(ItemRecordDto itemRecordDto);
 
@@ -31,6 +35,10 @@ public interface ItemMapper {
         return fridge;
     }
 
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "fridge", ignore = true)
     void updateItemRecordFromDto(ItemRecordDto itemRecordDto, @MappingTarget ItemRecord itemRecord);

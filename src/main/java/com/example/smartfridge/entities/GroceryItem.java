@@ -14,7 +14,7 @@ import org.javers.core.metamodel.annotation.DiffIgnore;
 @Setter
 @Entity
 @Table(name = "grocery_item")
-public class GroceryItem {
+public class GroceryItem extends AuditedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;

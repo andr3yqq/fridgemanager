@@ -8,7 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -23,9 +23,11 @@ public class GroceryListDto {
     @Size(max = FieldLimits.DESCRIPTION)
     private String description;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long fridgeId;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long userId;
+    /** Optimistic-locking version: returned on reads and required on updates. */
+    private Long version;
 }

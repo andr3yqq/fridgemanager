@@ -86,8 +86,12 @@ public class FridgeService {
     @Transactional
     public ItemRecordDto updateItem(Long id, ItemRecordDto itemRecordDto) {
         ItemRecord itemRecord = getItemRecordById(id);
+        VersionCheck.requireCurrentVersion(ItemRecord.class, id, itemRecordDto.getVersion(), itemRecord.getVersion());
         itemMapper.updateItemRecordFromDto(itemRecordDto, itemRecord);
-        return itemMapper.toItemRecordDto(itemRepository.save(itemRecord));
+        ItemRecord saved = itemRepository.save(itemRecord);
+        // Flush so the response carries the new version the client needs for its next update.
+        itemRepository.flush();
+        return itemMapper.toItemRecordDto(saved);
     }
 
     @Transactional(readOnly = true)

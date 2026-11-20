@@ -30,4 +30,6 @@ public class GroceryItemDto {
     @Size(max = FieldLimits.CATEGORY)
     private String category;
     private boolean purchased;
+    /** Optimistic-locking version: returned on reads and required on updates. */
+    private Long version;
 }

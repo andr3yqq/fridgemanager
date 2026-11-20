@@ -180,6 +180,8 @@ class GroceryServiceTests {
         GroceryListDto expected = new GroceryListDto();
         expected.setName("Updated");
         expected.setDescription("New description");
+        expected.setVersion(7L);
+        groceryList.setVersion(7L);
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
         when(groceryListRepository.save(groceryList)).thenReturn(groceryList);
@@ -242,7 +244,7 @@ class GroceryServiceTests {
 
     @Test
     void addItemToListAssociatesAndSavesItem() {
-        GroceryItemDto input = new GroceryItemDto(null, "Milk", "Whole", 2, "Dairy", false);
+        GroceryItemDto input = new GroceryItemDto(null, "Milk", "Whole", 2, "Dairy", false, null);
         GroceryItem item = new GroceryItem();
         GroceryItemDto expected = new GroceryItemDto();
         givenCurrentFridge();
@@ -271,9 +273,10 @@ class GroceryServiceTests {
 
     @Test
     void updateItemMapsAndSavesExistingItemWhenUserOwnsList() {
-        GroceryItemDto update = new GroceryItemDto(30L, "Bread", "Sourdough", 1, "Bakery", true);
+        GroceryItemDto update = new GroceryItemDto(30L, "Bread", "Sourdough", 1, "Bakery", true, 2L);
         GroceryItem item = new GroceryItem();
         item.setId(update.getId());
+        item.setVersion(2L);
         item.setGroceryList(groceryList);
         when(groceryItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
         when(userUtils.getUserFromAuthentication()).thenReturn(user);

@@ -19,6 +19,11 @@ public interface GroceryListMapper {
 
     List<GroceryListDto> toGroceryListDtoList(List<GroceryList> groceryLists);
 
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "items", ignore = true)
     @Mapping(source = "fridgeId", target = "fridge", qualifiedByName = "fridgeIdToFridge")
     @Mapping(source = "userId", target = "user", qualifiedByName = "userIdToUser")
     GroceryList toGroceryList(GroceryListDto groceryListDto);
@@ -26,6 +31,11 @@ public interface GroceryListMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "fridge", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "items", ignore = true)
+    @Mapping(target = "user", ignore = true)
     void updateGroceryListFromDto(GroceryListDto groceryListDto, @MappingTarget GroceryList groceryList);
 
     @Named("userIdToUser")

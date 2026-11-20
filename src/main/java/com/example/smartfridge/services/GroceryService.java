@@ -155,8 +155,11 @@ public class GroceryService {
     @Transactional
     public GroceryListDto updateList(Long id, GroceryListDto groceryListDto) {
         GroceryList groceryList = validateListOwnership(id);
+        VersionCheck.requireCurrentVersion(GroceryList.class, id, groceryListDto.getVersion(), groceryList.getVersion());
         groceryListMapper.updateGroceryListFromDto(groceryListDto, groceryList);
-        return groceryListMapper.toGroceryListDto(groceryListRepository.save(groceryList));
+        GroceryList saved = groceryListRepository.save(groceryList);
+        groceryListRepository.flush();
+        return groceryListMapper.toGroceryListDto(saved);
     }
 
     //it doesn't audit each item deletion with list as intended
@@ -187,8 +190,11 @@ public class GroceryService {
     public GroceryItemDto updateItem(Long id, GroceryItemDto groceryItemDto) {
         GroceryItem groceryItem = groceryItemRepository.findById(id).orElseThrow(() -> new GroceryItemNotFoundException("Grocery item not found"));
         validateListOwnership(groceryItem.getGroceryList().getId());
+        VersionCheck.requireCurrentVersion(GroceryItem.class, id, groceryItemDto.getVersion(), groceryItem.getVersion());
         groceryItemMapper.updateGroceryItemFromDto(groceryItemDto, groceryItem);
-        return groceryItemMapper.toGroceryItemDto(groceryItemRepository.save(groceryItem));
+        GroceryItem saved = groceryItemRepository.save(groceryItem);
+        groceryItemRepository.flush();
+        return groceryItemMapper.toGroceryItemDto(saved);
     }
 
     @Transactional
@@ -197,7 +203,9 @@ public class GroceryService {
                 .orElseThrow(() -> new GroceryItemNotFoundException("Grocery item not found"));
         requireItemInCurrentFridge(groceryItem);
         groceryItem.setPurchased(purchased);
-        return groceryItemMapper.toGroceryItemDto(groceryItemRepository.save(groceryItem));
+        GroceryItem saved = groceryItemRepository.save(groceryItem);
+        groceryItemRepository.flush();
+        return groceryItemMapper.toGroceryItemDto(saved);
     }
 
     //copies purchased items to fridge and marks them as not purchased for future list use

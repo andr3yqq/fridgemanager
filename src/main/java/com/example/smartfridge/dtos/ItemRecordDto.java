@@ -44,6 +44,8 @@ public class ItemRecordDto {
     private LocalDate buyingDate;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long fridgeId;
+    /** Optimistic-locking version: returned on reads and required on updates. */
+    private Long version;
 
     @JsonIgnore
     @AssertTrue(message = "expirationDate must not be before buyingDate")

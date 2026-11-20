@@ -272,7 +272,7 @@ class FridgeServiceTests {
     @Test
     void createItemClearsIdAssociatesCurrentFridgeAndMapsSavedItem() {
         ItemRecordDto input = new ItemRecordDto(99L, "Milk", "Whole", 2, "Dairy", new BigDecimal("2.50"),
-                LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 19), null);
+                LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 19), null, null);
         ItemRecord item = new ItemRecord();
         ItemRecordDto expected = new ItemRecordDto();
         when(itemMapper.toItemRecord(input)).thenReturn(item);
@@ -302,8 +302,9 @@ class FridgeServiceTests {
     @Test
     void updateItemMapsDtoAndSavesItem() {
         ItemRecord item = item(fridge);
+        item.setVersion(4L);
         ItemRecordDto update = new ItemRecordDto(30L, "Bread", "Sourdough", 1, "Bakery", new BigDecimal("3.00"),
-                LocalDate.of(2026, 9, 26), LocalDate.of(2026, 9, 19), fridge.getId());
+                LocalDate.of(2026, 9, 26), LocalDate.of(2026, 9, 19), fridge.getId(), 4L);
         ItemRecordDto expected = new ItemRecordDto();
         givenCurrentFridgeAndItem(item);
         when(itemRepository.save(item)).thenReturn(item);

@@ -8,7 +8,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.javers.core.metamodel.annotation.DiffIgnore;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @AllArgsConstructor
@@ -17,7 +16,7 @@ import java.util.List;
 @Setter
 @Entity
 @Table(name = "grocery_list")
-public class GroceryList {
+public class GroceryList extends AuditedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;
@@ -25,7 +24,6 @@ public class GroceryList {
     private String name;
     @Column(length = FieldLimits.DESCRIPTION)
     private String description;
-    private LocalDateTime createdAt = LocalDateTime.now();
 
     @OneToMany(
             mappedBy = "groceryList",
