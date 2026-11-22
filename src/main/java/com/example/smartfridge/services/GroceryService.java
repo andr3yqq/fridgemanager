@@ -25,7 +25,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -42,6 +41,7 @@ public class GroceryService {
     private final GroceryItemMapper groceryItemMapper;
     private final UserUtils userUtils;
     private final Javers javers;
+    private final FridgeCalendar fridgeCalendar;
 
     // A list or item in another household is reported exactly like one that does not exist,
     // so IDs cannot be probed across households.
@@ -236,11 +236,14 @@ public class GroceryService {
             fridgeItem.setCategory(purchasedItem.category() == null ? null : purchasedItem.category().strip());
             fridgeItem.setPrice(purchasedItem.price());
             fridgeItem.setExpirationDate(purchasedItem.expirationDate());
-            fridgeItem.setBuyingDate(LocalDate.now());
+            fridgeItem.setBuyingDate(fridgeCalendar.today(groceryList.getFridge()));
             fridgeItem.setFridge(groceryList.getFridge());
             fridgeItemsToAdd.add(fridgeItem);
         }
-        return itemRecordMapper.toItemRecordDtoList(itemRecordRepository.saveAll(fridgeItemsToAdd));
+        List<ItemRecordDto> saved = itemRecordMapper.toItemRecordDtoList(itemRecordRepository.saveAll(fridgeItemsToAdd));
+        saved.forEach(dto -> dto.setExpiryStatus(
+                fridgeCalendar.expiryStatus(dto.getExpirationDate(), groceryList.getFridge())));
+        return saved;
     }
 
 }

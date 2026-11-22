@@ -40,6 +40,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +89,9 @@ class FridgeServiceTests {
         private static final Instant NOW = Instant.parse("2026-09-20T10:00:00Z");
     private static final Duration INVITE_TTL = Duration.ofDays(7);
 
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    private final AppProperties appProperties = new AppProperties(new AppProperties.Invites(INVITE_TTL),
+            new AppProperties.Fridge(ZoneId.of("Europe/Vilnius")), new AppProperties.Items(3));
     private FridgeService fridgeService;
 
     private User user;
@@ -98,8 +102,7 @@ class FridgeServiceTests {
         void setUp() {
         fridgeService = new FridgeService(itemRepository, itemMapper, fridgeMapper, fridgeInvitesMapper,
                 userRepository, fridgeRepository, fridgeInvitesRepository, userMapper, userUtils,
-                fridgeActivityService, javers, Clock.fixed(NOW, ZoneOffset.UTC),
-                new AppProperties(new AppProperties.Invites(INVITE_TTL)));
+                fridgeActivityService, javers, clock, appProperties, new FridgeCalendar(clock, appProperties));
         user = new User();
         user.setId(1L);
         user.setUsername("current");
@@ -111,6 +114,7 @@ class FridgeServiceTests {
         fridge = new Fridge();
         fridge.setId(10L);
         fridge.setName("Home");
+        fridge.setTimeZone("Europe/Vilnius");
         fridge.setOwner(user);
         fridge.setUsers(new ArrayList<>());
         user.setFridge(fridge);
@@ -272,7 +276,7 @@ class FridgeServiceTests {
     @Test
     void createItemClearsIdAssociatesCurrentFridgeAndMapsSavedItem() {
         ItemRecordDto input = new ItemRecordDto(99L, "Milk", "Whole", 2, "Dairy", new BigDecimal("2.50"),
-                LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 19), null, null);
+                LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 19), null, null, null);
         ItemRecord item = new ItemRecord();
         ItemRecordDto expected = new ItemRecordDto();
         when(itemMapper.toItemRecord(input)).thenReturn(item);
@@ -304,7 +308,7 @@ class FridgeServiceTests {
         ItemRecord item = item(fridge);
         item.setVersion(4L);
         ItemRecordDto update = new ItemRecordDto(30L, "Bread", "Sourdough", 1, "Bakery", new BigDecimal("3.00"),
-                LocalDate.of(2026, 9, 26), LocalDate.of(2026, 9, 19), fridge.getId(), 4L);
+                LocalDate.of(2026, 9, 26), LocalDate.of(2026, 9, 19), fridge.getId(), null, 4L);
         ItemRecordDto expected = new ItemRecordDto();
         givenCurrentFridgeAndItem(item);
         when(itemRepository.save(item)).thenReturn(item);

@@ -1,5 +1,6 @@
 package com.example.smartfridge.dtos;
 
+import com.example.smartfridge.enums.ExpiryStatus;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.AssertTrue;
@@ -44,6 +45,9 @@ public class ItemRecordDto {
     private LocalDate buyingDate;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long fridgeId;
+    /** Computed against today's date in the fridge's time zone; absent when the item has no expiration date. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private ExpiryStatus expiryStatus;
     /** Optimistic-locking version: returned on reads and required on updates. */
     private Long version;
 

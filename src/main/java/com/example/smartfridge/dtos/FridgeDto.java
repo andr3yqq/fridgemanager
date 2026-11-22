@@ -14,4 +14,6 @@ public class FridgeDto {
     private Long id;
     private String name;
     private Long ownerId;
+    private String timeZone;
+    private Long version;
 }

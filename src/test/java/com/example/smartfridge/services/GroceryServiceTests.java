@@ -1,5 +1,6 @@
 package com.example.smartfridge.services;
 
+import com.example.smartfridge.config.AppProperties;
 import com.example.smartfridge.dtos.GroceryItemDto;
 import com.example.smartfridge.dtos.GroceryListDto;
 import com.example.smartfridge.dtos.ItemChangeDto;
@@ -20,7 +21,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -30,7 +30,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -65,7 +70,10 @@ class GroceryServiceTests {
     @Mock
     private Javers javers;
 
-    @InjectMocks
+    // 22:30 UTC on the 20th is already the 21st in the fridge's time zone (Europe/Vilnius, UTC+3).
+    private static final Instant NOW = Instant.parse("2026-09-20T22:30:00Z");
+    private static final LocalDate TODAY_IN_FRIDGE_ZONE = LocalDate.of(2026, 9, 21);
+
     private GroceryService groceryService;
 
     private User user;
@@ -75,6 +83,12 @@ class GroceryServiceTests {
 
     @BeforeEach
     void setUp() {
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        AppProperties appProperties = new AppProperties(new AppProperties.Invites(Duration.ofDays(7)),
+                new AppProperties.Fridge(ZoneId.of("Europe/Vilnius")), new AppProperties.Items(3));
+        groceryService = new GroceryService(itemRecordRepository, groceryItemRepository, groceryListRepository,
+                itemRecordMapper, groceryListMapper, groceryItemMapper, userUtils, javers,
+                new FridgeCalendar(clock, appProperties));
         user = new User();
         user.setId(1L);
         otherUser = new User();
@@ -82,6 +96,7 @@ class GroceryServiceTests {
 
         fridge = new Fridge();
         fridge.setId(10L);
+        fridge.setTimeZone("Europe/Vilnius");
         fridge.setOwner(user);
         user.setFridge(fridge);
 
@@ -353,7 +368,7 @@ class GroceryServiceTests {
         assertEquals("Dairy", copied.getCategory());
         assertEquals(new BigDecimal("2.50"), copied.getPrice());
         assertEquals(purchased.expirationDate(), copied.getExpirationDate());
-        assertEquals(LocalDate.now(), copied.getBuyingDate());
+        assertEquals(TODAY_IN_FRIDGE_ZONE, copied.getBuyingDate());
         assertSame(fridge, copied.getFridge());
     }
 

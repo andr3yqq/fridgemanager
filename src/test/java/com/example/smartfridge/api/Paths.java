@@ -31,6 +31,14 @@ final class Paths {
         return groceryList(listId) + "/items";
     }
 
+    static String consume(long id) {
+        return item(id) + "/consume";
+    }
+
+    static String restock(long id) {
+        return item(id) + "/restock";
+    }
+
     static String itemHistory(long id) {
         return item(id) + "/history";
     }

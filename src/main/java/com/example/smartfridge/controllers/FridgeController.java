@@ -47,8 +47,13 @@ public class FridgeController {
 
     @PostMapping
     public ResponseEntity<FridgeDto> createFridge(@Valid @RequestBody CreateFridgeRequest request) {
-        FridgeDto createdFridge = fridgeService.createFridge(request.name());
+        FridgeDto createdFridge = fridgeService.createFridge(request.name(), request.timeZone());
         return ResponseEntity.created(URI.create("/fridge/" + createdFridge.getId())).body(createdFridge);
+    }
+
+    @PatchMapping
+    public ResponseEntity<FridgeDto> updateFridge(@Valid @RequestBody UpdateFridgeRequest request) {
+        return ResponseEntity.ok(fridgeService.updateFridge(request));
     }
 
     @DeleteMapping
@@ -101,6 +106,21 @@ public class FridgeController {
     public ResponseEntity<ItemRecordDto> updateItem(@PathVariable @Positive Long id,
                                                     @Valid @RequestBody ItemRecordDto itemRecordDto) {
         return ResponseEntity.ok(fridgeService.updateItem(id, itemRecordDto));
+    }
+
+    /** 200 with the updated item, or 204 when the last unit was consumed and the item was removed. */
+    @PostMapping("/items/{id}/consume")
+    public ResponseEntity<ItemRecordDto> consumeItem(@PathVariable @Positive Long id,
+                                                     @Valid @RequestBody QuantityChangeRequest request) {
+        return fridgeService.consumeItem(id, request.amount())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/items/{id}/restock")
+    public ResponseEntity<ItemRecordDto> restockItem(@PathVariable @Positive Long id,
+                                                     @Valid @RequestBody QuantityChangeRequest request) {
+        return ResponseEntity.ok(fridgeService.restockItem(id, request.amount()));
     }
 
     @DeleteMapping("/items/{id}")

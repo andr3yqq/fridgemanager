@@ -14,6 +14,7 @@ import java.util.List;
 public interface ItemMapper {
 
     @Mapping(source = "fridge.id", target = "fridgeId")
+    @Mapping(target = "expiryStatus", ignore = true)
     ItemRecordDto toItemRecordDto(ItemRecord itemRecord);
 
     @Mapping(target = "version", ignore = true)

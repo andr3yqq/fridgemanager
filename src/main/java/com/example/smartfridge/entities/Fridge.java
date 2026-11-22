@@ -23,6 +23,8 @@ public class Fridge extends AuditedEntity {
     private Long id;
     @Column(nullable = false, length = FieldLimits.NAME)
     private String name;
+    @Column(name = "time_zone", nullable = false, length = 64)
+    private String timeZone;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;

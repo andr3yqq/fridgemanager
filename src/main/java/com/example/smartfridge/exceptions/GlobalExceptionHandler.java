@@ -46,7 +46,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler({InviteAlreadyProcessedException.class, InviteConflictException.class,
-            UserAlreadyExistsException.class, UserAlreadyHasFridgeException.class})
+            UserAlreadyExistsException.class, UserAlreadyHasFridgeException.class,
+            InsufficientQuantityException.class})
     public ProblemDetail handleConflictException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
@@ -77,6 +78,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             InvalidRequestException.class})
     public ProblemDetail handleBadRequestException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    public ProblemDetail handleFieldValidation(FieldValidationException ex) {
+        return validationProblem(Map.of(ex.getField(), ex.getMessage()));
     }
 
     @ExceptionHandler(PropertyReferenceException.class)

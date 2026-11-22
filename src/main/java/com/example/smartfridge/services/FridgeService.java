@@ -55,6 +55,7 @@ public class FridgeService {
     private final Javers javers;
     private final Clock clock;
     private final AppProperties appProperties;
+    private final FridgeCalendar fridgeCalendar;
 
     @Transactional(readOnly = true)
     public FridgeDto getCurrentUserFridgeDto() {
@@ -73,13 +74,13 @@ public class FridgeService {
         Page<ItemRecord> items = filter.isEmpty()
                 ? itemRepository.findAllByFridge(fridge, pageable)
                 : itemRepository.findAll(ItemSpecifications.inFridgeMatching(fridge, filter), pageable);
-        return items.map(itemMapper::toItemRecordDto);
+        return items.map(item -> toDto(item, fridge));
     }
 
     @Transactional(readOnly = true)
     public ItemRecordDto getItemById(Long id) {
         ItemRecord itemRecord = getItemRecordById(id);
-        return itemMapper.toItemRecordDto(itemRecord);
+        return toDto(itemRecord, itemRecord.getFridge());
     }
 
     @Transactional
@@ -87,9 +88,10 @@ public class FridgeService {
         itemRecordDto.setId(null);
         ItemRecord itemRecord = itemMapper.toItemRecord(itemRecordDto);
         Fridge fridge = userUtils.getCurrentUserFridge();
+        requireBuyingDateNotInFuture(itemRecordDto, fridge);
         itemRecord.setFridge(fridge);
         ItemRecord saved = itemRepository.save(itemRecord);
-        return itemMapper.toItemRecordDto(saved);
+        return toDto(saved, fridge);
 
     }
 
@@ -97,11 +99,12 @@ public class FridgeService {
     public ItemRecordDto updateItem(Long id, ItemRecordDto itemRecordDto) {
         ItemRecord itemRecord = getItemRecordById(id);
         VersionCheck.requireCurrentVersion(ItemRecord.class, id, itemRecordDto.getVersion(), itemRecord.getVersion());
+        requireBuyingDateNotInFuture(itemRecordDto, itemRecord.getFridge());
         itemMapper.updateItemRecordFromDto(itemRecordDto, itemRecord);
         ItemRecord saved = itemRepository.save(itemRecord);
         // Flush so the response carries the new version the client needs for its next update.
         itemRepository.flush();
-        return itemMapper.toItemRecordDto(saved);
+        return toDto(saved, itemRecord.getFridge());
     }
 
     @Transactional(readOnly = true)
@@ -129,11 +132,79 @@ public class FridgeService {
     public ItemRecordDto deleteItem(Long id) {
         ItemRecord itemRecord = getItemRecordById(id);
         itemRepository.delete(itemRecord);
-        return itemMapper.toItemRecordDto(itemRecord);
+        return toDto(itemRecord, itemRecord.getFridge());
+    }
+
+    /**
+     * Takes {@code amount} units out of an item. The row is locked for the duration, so concurrent consumers
+     * cannot both take the last unit. An item that reaches zero is removed from the fridge.
+     *
+     * @return the updated item, or empty when it was used up and removed
+     */
+    @Transactional
+    public Optional<ItemRecordDto> consumeItem(Long id, int amount) {
+        ItemRecord itemRecord = lockItemInCurrentFridge(id);
+        int remaining = itemRecord.getQuantity() - amount;
+        if (remaining < 0) {
+            throw new InsufficientQuantityException("Cannot consume " + amount + ": only "
+                    + itemRecord.getQuantity() + " in stock");
+        }
+        if (remaining == 0) {
+            itemRepository.delete(itemRecord);
+            return Optional.empty();
+        }
+        itemRecord.setQuantity(remaining);
+        ItemRecord saved = itemRepository.save(itemRecord);
+        itemRepository.flush();
+        return Optional.of(toDto(saved, itemRecord.getFridge()));
+    }
+
+    @Transactional
+    public ItemRecordDto restockItem(Long id, int amount) {
+        ItemRecord itemRecord = lockItemInCurrentFridge(id);
+        long restocked = (long) itemRecord.getQuantity() + amount;
+        if (restocked > FieldLimits.MAX_QUANTITY) {
+            throw new FieldValidationException("amount",
+                    "quantity cannot exceed " + FieldLimits.MAX_QUANTITY);
+        }
+        itemRecord.setQuantity((int) restocked);
+        ItemRecord saved = itemRepository.save(itemRecord);
+        itemRepository.flush();
+        return toDto(saved, itemRecord.getFridge());
+    }
+
+    private ItemRecord lockItemInCurrentFridge(Long itemId) {
+        Long fridgeId = userUtils.getCurrentUserFridge().getId();
+        ItemRecord itemRecord = itemRepository.findByIdForUpdate(itemId)
+                .orElseThrow(() -> new ItemNotFoundException("Item not found"));
+        if (!fridgeId.equals(itemRecord.getFridge().getId())) {
+            throw new ItemNotFoundException("Item not found");
+        }
+        return itemRecord;
+    }
+
+    private ItemRecordDto toDto(ItemRecord itemRecord, Fridge fridge) {
+        ItemRecordDto dto = itemMapper.toItemRecordDto(itemRecord);
+        if (dto != null) {
+            dto.setExpiryStatus(fridgeCalendar.expiryStatus(itemRecord.getExpirationDate(), fridge));
+        }
+        return dto;
+    }
+
+    private void requireBuyingDateNotInFuture(ItemRecordDto itemRecordDto, Fridge fridge) {
+        if (itemRecordDto.getBuyingDate() != null
+                && itemRecordDto.getBuyingDate().isAfter(fridgeCalendar.today(fridge))) {
+            throw new FieldValidationException("buyingDate", "must not be in the future");
+        }
     }
 
     @Transactional
     public FridgeDto createFridge(String fridgeName) {
+        return createFridge(fridgeName, null);
+    }
+
+    @Transactional
+    public FridgeDto createFridge(String fridgeName, String timeZone) {
         User user = userUtils.getUserFromAuthentication();
 
         if (user.getFridge() != null) {
@@ -141,11 +212,33 @@ public class FridgeService {
         }
         Fridge fridge = new Fridge();
         fridge.setName(fridgeName.strip());
+        fridge.setTimeZone(timeZone != null ? timeZone : appProperties.fridge().defaultTimeZone().getId());
         fridge.setOwner(user);
         fridgeRepository.save(fridge);
         user.setFridge(fridge);
         userRepository.save(user);
         return fridgeMapper.toFridgeDto(fridge);
+    }
+
+    /** Renames the fridge or changes its time zone. Only the owner may do this. */
+    @Transactional
+    public FridgeDto updateFridge(UpdateFridgeRequest request) {
+        User user = userUtils.getUserFromAuthentication();
+        Fridge fridge = userUtils.getCurrentUserFridge();
+        if (!user.getId().equals(fridge.getOwner().getId())) {
+            throw new UserIsNotOwnerOfFridgeException("User is not the owner of the fridge");
+        }
+        VersionCheck.requireCurrentVersion(Fridge.class, fridge.getId(), request.version(), fridge.getVersion());
+        if (request.name() != null) {
+            fridge.setName(request.name().strip());
+        }
+        if (request.timeZone() != null) {
+            fridge.setTimeZone(request.timeZone());
+        }
+        Fridge saved = fridgeRepository.saveAndFlush(fridge);
+        fridgeActivityService.recordUserLog(user, AuditAction.FRIDGE_UPDATED, AuditEntityType.FRIDGE, fridge,
+                fridge.getId(), fridge.getName(), Map.of());
+        return fridgeMapper.toFridgeDto(saved);
     }
 
     @Transactional
