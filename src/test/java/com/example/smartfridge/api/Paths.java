@@ -17,7 +17,10 @@ final class Paths {
     static final String INVITES = "/api/fridge/invites";
     static final String LEAVE = "/api/fridge/leave";
     static final String GROCERY_LISTS = "/api/grocery";
-    static final String TOKEN_JSON_PATH = "$.token";
+    static final String REFRESH = "/auth/refresh";
+    static final String LOGOUT = "/auth/logout";
+    static final String PASSWORD = "/users/me/password";
+    static final String TOKEN_JSON_PATH = "$.accessToken";
 
     static String item(long id) {
         return ITEMS + "/" + id;

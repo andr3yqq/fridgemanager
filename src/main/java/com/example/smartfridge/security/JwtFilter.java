@@ -1,5 +1,6 @@
 package com.example.smartfridge.security;
 
+import com.example.smartfridge.entities.User;
 import com.example.smartfridge.services.CustomUserDetailsService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -52,7 +53,8 @@ public class JwtFilter extends OncePerRequestFilter {
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
 
-                if (userDetails.isEnabled() && userDetails.isAccountNonLocked() && username.equals(userDetails.getUsername())) {
+                if (userDetails.isEnabled() && userDetails.isAccountNonLocked()
+                        && username.equals(userDetails.getUsername()) && hasCurrentTokenVersion(claims, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
 
@@ -69,5 +71,11 @@ public class JwtFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
         }
         chain.doFilter(request, response);
+    }
+
+    // A token issued before the last password change carries an older version and no longer authenticates.
+    private static boolean hasCurrentTokenVersion(Claims claims, UserDetails userDetails) {
+        Integer tokenVersion = claims.get(JwtProvider.TOKEN_VERSION_CLAIM, Integer.class);
+        return userDetails instanceof User user && tokenVersion != null && tokenVersion == user.getTokenVersion();
     }
 }

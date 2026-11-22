@@ -23,6 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -44,8 +45,11 @@ class AuthServiceTests {
     @Mock
     private AuthenticationManager authenticationManager;
 
-    @Mock
+        @Mock
     private Authentication authentication;
+
+    @Mock
+    private RefreshTokenService refreshTokenService;
 
     @InjectMocks
     private AuthService authService;
@@ -59,12 +63,16 @@ class AuthServiceTests {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(user);
-        when(jwtProvider.generateToken("testuser")).thenReturn("jwt-token");
+                when(jwtProvider.generateToken("testuser", 0)).thenReturn("jwt-token");
+        when(jwtProvider.accessTokenTtlSeconds()).thenReturn(900L);
+        when(refreshTokenService.issue(user)).thenReturn("refresh-token");
         when(userMapper.toAuthResponseDto(user, "jwt-token")).thenReturn(expectedResponse);
 
         AuthResponseDto actualResponse = authService.login(request);
 
         assertSame(expectedResponse, actualResponse);
+        assertEquals("refresh-token", actualResponse.getRefreshToken());
+        assertEquals(900L, actualResponse.getExpiresIn());
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
         verify(userMapper).toAuthResponseDto(user, "jwt-token");
     }
@@ -94,13 +102,15 @@ class AuthServiceTests {
         when(passwordEncoder.encode("testpassword")).thenReturn("encoded-password");
         when(userRepository.saveAndFlush(any(User.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        when(jwtProvider.generateToken("testuser")).thenReturn("jwt-token");
+                when(jwtProvider.generateToken("testuser", 0)).thenReturn("jwt-token");
+        when(refreshTokenService.issue(any(User.class))).thenReturn("refresh-token");
         when(userMapper.toAuthResponseDto(any(User.class), eq("jwt-token")))
                 .thenReturn(expectedResponse);
 
         AuthResponseDto actualResponse = authService.register(request);
 
         assertSame(expectedResponse, actualResponse);
+        assertEquals("refresh-token", actualResponse.getRefreshToken());
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).saveAndFlush(userCaptor.capture());
@@ -157,7 +167,8 @@ class AuthServiceTests {
 
     private void verifyNoRegistrationInteractions() {
         verify(passwordEncoder, never()).encode(any(String.class));
-        verify(jwtProvider, never()).generateToken(any(String.class));
+        verify(jwtProvider, never()).generateToken(any(String.class), anyInt());
+        verifyNoInteractions(refreshTokenService);
         verify(userMapper, never()).toAuthResponseDto(any(User.class), any(String.class));
     }
 }

@@ -1,0 +1,33 @@
+package com.example.smartfridge.config;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+import java.time.Duration;
+import java.util.List;
+
+/** Security settings, bound from {@code app.security.*} and validated at startup. */
+@ConfigurationProperties(prefix = "app.security")
+@Validated
+public record SecurityProperties(@Valid @NotNull Jwt jwt, @Valid @NotNull Cors cors) {
+
+    /**
+     * @param secret          Base64-encoded HMAC key of at least 256 bits; comes from the environment only
+     * @param issuer          value of the {@code iss} claim, required on every token
+     * @param accessTokenTtl  lifetime of an access token; short, because access tokens cannot be revoked one by one
+     * @param refreshTokenTtl lifetime of a refresh token, which is stored server-side and can be revoked
+     */
+    public record Jwt(@NotBlank String secret, @NotBlank String issuer, @NotNull Duration accessTokenTtl,
+                      @NotNull Duration refreshTokenTtl) {
+    }
+
+    /**
+     * @param allowedOrigins exact origins allowed to call the API from a browser; never a wildcard
+     */
+    public record Cors(@NotEmpty List<@NotBlank String> allowedOrigins) {
+    }
+}

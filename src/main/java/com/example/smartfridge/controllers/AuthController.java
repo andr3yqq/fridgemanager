@@ -2,6 +2,7 @@ package com.example.smartfridge.controllers;
 
 import com.example.smartfridge.dtos.AuthResponseDto;
 import com.example.smartfridge.dtos.LoginRequestDto;
+import com.example.smartfridge.dtos.RefreshTokenRequest;
 import com.example.smartfridge.dtos.RegisterRequestDto;
 import com.example.smartfridge.services.AuthService;
 import jakarta.validation.Valid;
@@ -29,5 +30,16 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDto> login(@Valid @RequestBody LoginRequestDto request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponseDto> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ResponseEntity.ok(authService.refresh(request.refreshToken()));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 }

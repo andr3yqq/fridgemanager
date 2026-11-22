@@ -5,6 +5,7 @@ import com.example.smartfridge.dtos.LoginRequestDto;
 import com.example.smartfridge.dtos.RegisterRequestDto;
 import com.example.smartfridge.entities.User;
 import com.example.smartfridge.enums.Role;
+import com.example.smartfridge.exceptions.InvalidRefreshTokenException;
 import com.example.smartfridge.exceptions.UserAlreadyExistsException;
 import com.example.smartfridge.mappers.UserMapper;
 import com.example.smartfridge.repositories.UserRepository;
@@ -26,12 +27,14 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
     private final AuthenticationManager authenticationManager;
+    private final RefreshTokenService refreshTokenService;
 
+    @Transactional
     public AuthResponseDto login(LoginRequestDto request) {
         Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.username(), request.password()));
         User user = (User) auth.getPrincipal();
-        return userMapper.toAuthResponseDto(user, jwtProvider.generateToken(user.getUsername()));
+        return newSession(user);
     }
 
     @Transactional
@@ -53,7 +56,25 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.password()));
         userRepository.saveAndFlush(user);
 
-        return userMapper.toAuthResponseDto(user, jwtProvider.generateToken(user.getUsername()));
+        return newSession(user);
     }
 
+    /** Exchanges a refresh token for a new access token and a new refresh token. The old one stops working. */
+    // No rollback on a rejected token: when reuse of a token is detected, revoking the user's sessions must stick.
+    @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
+    public AuthResponseDto refresh(String refreshToken) {
+        return newSession(refreshTokenService.consume(refreshToken));
+    }
+
+    public void logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
+    }
+
+    private AuthResponseDto newSession(User user) {
+        String accessToken = jwtProvider.generateToken(user.getUsername(), user.getTokenVersion());
+        AuthResponseDto response = userMapper.toAuthResponseDto(user, accessToken);
+        response.setExpiresIn(jwtProvider.accessTokenTtlSeconds());
+        response.setRefreshToken(refreshTokenService.issue(user));
+        return response;
+    }
 }

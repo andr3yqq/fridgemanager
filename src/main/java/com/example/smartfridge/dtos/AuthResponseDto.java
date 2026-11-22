@@ -15,14 +15,19 @@ public class AuthResponseDto {
     private String email;
     private String role;
     private Long fridgeId;
-    private String token;
+    /** Short-lived JWT, sent as {@code Authorization: Bearer <accessToken>}. */
+    private String accessToken;
+    /** Seconds until the access token expires. */
+    private Long expiresIn;
+    /** Single-use token for {@code POST /auth/refresh}; a new one is returned on every use. */
+    private String refreshToken;
 
-    public AuthResponseDto(UserResponseDto userResponseDto, String token) {
+    public AuthResponseDto(UserResponseDto userResponseDto, String accessToken) {
         this.id = userResponseDto.id();
         this.username = userResponseDto.username();
         this.email = userResponseDto.email();
         this.role = userResponseDto.role();
         this.fridgeId = userResponseDto.fridgeId();
-        this.token = token;
+        this.accessToken = accessToken;
     }
 }

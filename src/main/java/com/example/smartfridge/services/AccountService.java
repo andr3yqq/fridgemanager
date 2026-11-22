@@ -21,6 +21,7 @@ public class AccountService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional(readOnly = true)
     public UserResponseDto getCurrentUser() {
@@ -40,6 +41,9 @@ public class AccountService {
             throw new InvalidOldPasswordException("Old password is incorrect.");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
+        // End every existing session: access tokens through the version bump, refresh tokens by revoking them.
+        user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
+        refreshTokenService.revokeAll(user);
     }
 }

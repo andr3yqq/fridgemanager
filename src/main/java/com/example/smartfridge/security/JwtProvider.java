@@ -1,40 +1,59 @@
 package com.example.smartfridge.security;
 
+import com.example.smartfridge.config.SecurityProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 
+/** Issues and validates access tokens. Validation checks the signature, the expiry and the issuer. */
 @Component
 public class JwtProvider {
 
+    /** Claim holding the user's token version; a token whose version is outdated is rejected. */
+    public static final String TOKEN_VERSION_CLAIM = "ver";
+
     private final SecretKey signingKey;
     private final JwtParser jwtParser;
-    @Value("${JWT_EXPIRATION_TIME}")
-    private Long expirationTime;
+    private final String issuer;
+    private final Duration accessTokenTtl;
+    private final Clock clock;
 
-    public JwtProvider(@Value("${JWT_SECRET}") String secret) {
-        byte[] decodedSecret = Decoders.BASE64.decode(secret);
-
-        this.signingKey = Keys.hmacShaKeyFor(decodedSecret);
+    public JwtProvider(SecurityProperties securityProperties, Clock clock) {
+        SecurityProperties.Jwt jwt = securityProperties.jwt();
+        this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwt.secret()));
+        this.issuer = jwt.issuer();
+        this.accessTokenTtl = jwt.accessTokenTtl();
+        this.clock = clock;
         this.jwtParser = Jwts.parser()
                 .verifyWith(signingKey)
+                .requireIssuer(issuer)
+                .clock(() -> Date.from(clock.instant()))
                 .build();
     }
 
-    public String generateToken(String user) {
+    public String generateToken(String username, int tokenVersion) {
+        Instant now = clock.instant();
         return Jwts.builder()
-                .subject(user)
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expirationTime))
+                .subject(username)
+                .issuer(issuer)
+                .claim(TOKEN_VERSION_CLAIM, tokenVersion)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(accessTokenTtl)))
                 .signWith(signingKey)
                 .compact();
+    }
+
+    public long accessTokenTtlSeconds() {
+        return accessTokenTtl.toSeconds();
     }
 
     public Claims parseClaims(String token) {

@@ -1,9 +1,9 @@
 package com.example.smartfridge.security;
 
+import com.example.smartfridge.config.SecurityProperties;
 import com.example.smartfridge.services.CustomUserDetailsService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -31,12 +31,19 @@ public class SecurityConfig {
     private final CustomUserDetailsService customUserDetailsService;
     private final JwtFilter jwtFilter;
 
-    @Value("${app.cors.allowed-origin}")
-    private String allowedOrigin;
+    private final SecurityProperties securityProperties;
+
+    /** Everything else requires a valid access token. */
+    private static final String[] PUBLIC_ENDPOINTS = {
+            "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"
+    };
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
+                // CSRF protection is off on purpose: the API is stateless and authenticates with a bearer token in
+                // the Authorization header. It uses no cookies or sessions, so a browser cannot be tricked into
+                // sending credentials along with a forged request.
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -45,7 +52,7 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/login", "/auth/register").permitAll()
+                        .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exception -> exception
@@ -89,7 +96,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(allowedOrigin));
+        configuration.setAllowedOrigins(securityProperties.cors().allowedOrigins());
         configuration.setAllowedMethods(List.of(
                 "GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"
         ));

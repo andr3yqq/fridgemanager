@@ -34,6 +34,9 @@ class AccountServiceTests {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     @InjectMocks
     private AccountService accountService;
 
@@ -78,6 +81,8 @@ class AccountServiceTests {
         verify(passwordEncoder).matches("old-password", "encoded-old-password");
         verify(passwordEncoder).encode("new-password");
         verify(userRepository).save(user);
+        assertEquals(1, user.getTokenVersion());
+        verify(refreshTokenService).revokeAll(user);
     }
 
     @Test
