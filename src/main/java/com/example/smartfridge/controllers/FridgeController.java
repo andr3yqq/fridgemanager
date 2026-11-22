@@ -9,16 +9,16 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -30,8 +30,14 @@ public class FridgeController {
     private final FridgeActivityService fridgeActivityService;
 
     @GetMapping("/items")
-    public ResponseEntity<Page<ItemRecordDto>> allItemsByFridge(@PageableDefault(size = 20, sort = "expirationDate") Pageable pageable) {
-        return ResponseEntity.ok(fridgeService.allItemsByFridge(pageable));
+    public ResponseEntity<PageResponse<ItemRecordDto>> allItemsByFridge(
+            @RequestParam(required = false) @Size(max = FieldLimits.CATEGORY) String category,
+            @RequestParam(required = false) @Size(max = FieldLimits.NAME) String name,
+            @RequestParam(required = false) LocalDate expiresBefore,
+            @RequestParam(required = false) LocalDate expiresAfter,
+            @PageableDefault(size = 20, sort = "expirationDate") Pageable pageable) {
+        ItemFilter filter = new ItemFilter(category, name, expiresBefore, expiresAfter);
+        return ResponseEntity.ok(PageResponse.of(fridgeService.allItemsByFridge(filter, pageable)));
     }
 
     @GetMapping
@@ -52,8 +58,9 @@ public class FridgeController {
     }
 
     @GetMapping("/invites")
-    public ResponseEntity<List<InvitesResponseDto>> getInvitesForUser() {
-        return ResponseEntity.ok(fridgeService.getInvitesForUser());
+    public ResponseEntity<PageResponse<InvitesResponseDto>> getInvitesForUser(
+            @PageableDefault(size = 20, sort = "expiresAt") Pageable pageable) {
+        return ResponseEntity.ok(PageResponse.of(fridgeService.getInvitesForUser(pageable)));
     }
 
     @PostMapping("/invites")
@@ -102,8 +109,8 @@ public class FridgeController {
     }
 
     @GetMapping({"/activity", "/logs"})
-    public ResponseEntity<Slice<UserLogRecordDto>> fridgeActivity(@PageableDefault(size = 50, sort = "timestamp",
+    public ResponseEntity<PageResponse<UserLogRecordDto>> fridgeActivity(@PageableDefault(size = 50, sort = "timestamp",
             direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(fridgeActivityService.getFridgeActivity(pageable));
+        return ResponseEntity.ok(PageResponse.of(fridgeActivityService.getFridgeActivity(pageable)));
     }
 }

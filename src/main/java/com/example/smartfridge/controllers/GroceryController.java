@@ -9,6 +9,9 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,8 +26,9 @@ public class GroceryController {
     private final GroceryService groceryService;
 
     @GetMapping
-    public ResponseEntity<List<GroceryListDto>> getListsByFridge() {
-        return ResponseEntity.ok(groceryService.allLists());
+    public ResponseEntity<PageResponse<GroceryListDto>> getListsByFridge(
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(PageResponse.of(groceryService.allLists(pageable)));
     }
 
     @GetMapping("/{listId}")
@@ -53,9 +57,10 @@ public class GroceryController {
     }
 
     @GetMapping("/{listId}/items")
-    public ResponseEntity<List<GroceryItemDto>> getItemsByListId(@PathVariable @Positive Long listId) {
-        List<GroceryItemDto> items = groceryService.getItemsByListId(listId);
-        return ResponseEntity.ok(items);
+    public ResponseEntity<PageResponse<GroceryItemDto>> getItemsByListId(
+            @PathVariable @Positive Long listId,
+            @PageableDefault(size = 50, sort = "createdAt") Pageable pageable) {
+        return ResponseEntity.ok(PageResponse.of(groceryService.getItemsByListId(listId, pageable)));
     }
 
     @GetMapping("/items/{id}/history")

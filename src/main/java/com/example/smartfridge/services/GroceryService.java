@@ -20,6 +20,8 @@ import org.javers.core.Javers;
 import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.changetype.ValueChange;
 import org.javers.repository.jql.QueryBuilder;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,12 +82,14 @@ public class GroceryService {
     }
 
     @Transactional(readOnly = true)
-    public List<GroceryListDto> allLists() {
+    public Page<GroceryListDto> allLists(Pageable pageable) {
+        SortAllowlist.require(pageable, SortAllowlist.GROCERY_LISTS);
         Fridge userFridge = userUtils.getCurrentUserFridge();
         if (userFridge == null) {
             throw new UserDoesNotHaveFridgeException("User does not have a fridge");
         }
-        return groceryListMapper.toGroceryListDtoList(groceryListRepository.findAllByFridgeId(userFridge.getId()));
+        return groceryListRepository.findAllByFridgeId(userFridge.getId(), pageable)
+                .map(groceryListMapper::toGroceryListDto);
     }
 
     @Transactional(readOnly = true)
@@ -132,10 +136,12 @@ public class GroceryService {
     }
 
     @Transactional(readOnly = true)
-    public List<GroceryItemDto> getItemsByListId(Long id) {
+    public Page<GroceryItemDto> getItemsByListId(Long id, Pageable pageable) {
+        SortAllowlist.require(pageable, SortAllowlist.GROCERY_ITEMS);
         GroceryList groceryList = groceryListRepository.findById(id).orElseThrow(() -> new GroceryListNotFoundException("Grocery list not found"));
         requireListInCurrentFridge(groceryList);
-        return groceryItemMapper.toGroceryItemDtoList(groceryList.getItems());
+        return groceryItemRepository.findAllByGroceryListId(groceryList.getId(), pageable)
+                .map(groceryItemMapper::toGroceryItemDto);
     }
 
     @Transactional

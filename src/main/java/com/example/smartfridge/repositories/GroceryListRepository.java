@@ -5,10 +5,11 @@ import org.javers.spring.annotation.JaversSpringDataAuditable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Repository
 @JaversSpringDataAuditable
 public interface GroceryListRepository extends JpaRepository<GroceryList, Long> {
-    List<GroceryList> findAllByFridgeId(Long fridgeId);
+    Page<GroceryList> findAllByFridgeId(Long fridgeId, Pageable pageable);
 }

@@ -17,6 +17,7 @@ import com.example.smartfridge.mappers.UserMapper;
 import com.example.smartfridge.repositories.FridgeInvitesRepository;
 import com.example.smartfridge.repositories.FridgeRepository;
 import com.example.smartfridge.repositories.ItemRepository;
+import com.example.smartfridge.repositories.ItemSpecifications;
 import com.example.smartfridge.repositories.UserRepository;
 import com.example.smartfridge.utils.DetailsKeys;
 import com.example.smartfridge.utils.UserUtils;
@@ -62,8 +63,17 @@ public class FridgeService {
 
     @Transactional(readOnly = true)
     public Page<ItemRecordDto> allItemsByFridge(Pageable pageable) {
-        return itemRepository.findAllByFridge(userUtils.getCurrentUserFridge(), pageable)
-                .map(itemMapper::toItemRecordDto);
+        return allItemsByFridge(ItemFilter.NONE, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ItemRecordDto> allItemsByFridge(ItemFilter filter, Pageable pageable) {
+        SortAllowlist.require(pageable, SortAllowlist.FRIDGE_ITEMS);
+        Fridge fridge = userUtils.getCurrentUserFridge();
+        Page<ItemRecord> items = filter.isEmpty()
+                ? itemRepository.findAllByFridge(fridge, pageable)
+                : itemRepository.findAll(ItemSpecifications.inFridgeMatching(fridge, filter), pageable);
+        return items.map(itemMapper::toItemRecordDto);
     }
 
     @Transactional(readOnly = true)
@@ -195,15 +205,13 @@ public class FridgeService {
     }
 
     @Transactional(readOnly = true)
-    public List<InvitesResponseDto> getInvitesForUser() {
+    public Page<InvitesResponseDto> getInvitesForUser(Pageable pageable) {
+        SortAllowlist.require(pageable, SortAllowlist.INVITES);
         User currentUser = userUtils.getUserFromAuthentication();
-        List<FridgeInvites> invites = fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
-                currentUser, FridgeInviteStatus.INVITED, clock.instant());
-
-        return invites.stream()
+        return fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
+                        currentUser, FridgeInviteStatus.INVITED, clock.instant(), pageable)
                 .map(invite -> new InvitesResponseDto(invite.getId(), invite.getUser().getUsername(),
-                        invite.getFridge().getName(), invite.getExpiresAt()))
-                .toList();
+                        invite.getFridge().getName(), invite.getExpiresAt()));
     }
 
     @Transactional

@@ -24,6 +24,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -88,20 +93,24 @@ class GroceryServiceTests {
 
     @Test
     void allListsReturnsListsForCurrentUsersFridge() {
-        List<GroceryList> lists = List.of(groceryList);
-        List<GroceryListDto> expected = List.of(new GroceryListDto());
+                PageRequest pageable = PageRequest.of(0, 20, Sort.by("name"));
+        GroceryListDto expected = new GroceryListDto();
         when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
-        when(groceryListRepository.findAllByFridgeId(fridge.getId())).thenReturn(lists);
-        when(groceryListMapper.toGroceryListDtoList(lists)).thenReturn(expected);
+        when(groceryListRepository.findAllByFridgeId(fridge.getId(), pageable))
+                .thenReturn(new PageImpl<>(List.of(groceryList), pageable, 1));
+        when(groceryListMapper.toGroceryListDto(groceryList)).thenReturn(expected);
 
-        assertSame(expected, groceryService.allLists());
+        Page<GroceryListDto> result = groceryService.allLists(pageable);
+
+        assertEquals(1, result.getTotalElements());
+        assertSame(expected, result.getContent().getFirst());
     }
 
     @Test
     void allListsThrowsWhenUserHasNoFridge() {
         when(userUtils.getCurrentUserFridge()).thenReturn(null);
 
-        assertThrows(UserDoesNotHaveFridgeException.class, () -> groceryService.allLists());
+        assertThrows(UserDoesNotHaveFridgeException.class, () -> groceryService.allLists(PageRequest.of(0, 20)));
         verifyNoListLookup();
     }
 
@@ -137,14 +146,19 @@ class GroceryServiceTests {
 
     @Test
     void getItemsByListIdMapsItemsWhenUserHasAccess() {
-        List<GroceryItem> items = List.of(new GroceryItem());
-        List<GroceryItemDto> expected = List.of(new GroceryItemDto());
-        groceryList.setItems(items);
+                PageRequest pageable = PageRequest.of(0, 50);
+        GroceryItem item = new GroceryItem();
+        GroceryItemDto expected = new GroceryItemDto();
         givenCurrentFridge();
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
-        when(groceryItemMapper.toGroceryItemDtoList(items)).thenReturn(expected);
+        when(groceryItemRepository.findAllByGroceryListId(groceryList.getId(), pageable))
+                .thenReturn(new PageImpl<>(List.of(item), pageable, 1));
+        when(groceryItemMapper.toGroceryItemDto(item)).thenReturn(expected);
 
-        assertSame(expected, groceryService.getItemsByListId(groceryList.getId()));
+        Page<GroceryItemDto> result = groceryService.getItemsByListId(groceryList.getId(), pageable);
+
+        assertEquals(1, result.getTotalElements());
+        assertSame(expected, result.getContent().getFirst());
     }
 
     @Test
@@ -356,6 +370,6 @@ class GroceryServiceTests {
     }
 
     private void verifyNoListLookup() {
-        verify(groceryListRepository, never()).findAllByFridgeId(any());
+        verify(groceryListRepository, never()).findAllByFridgeId(any(), any());
     }
 }

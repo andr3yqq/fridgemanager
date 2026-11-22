@@ -218,7 +218,7 @@ class FridgeServiceTests {
         assertThrows(ItemNotFoundException.class, () -> accessItem(operation, 30L));
 
         verify(itemRepository, never()).save(any());
-        verify(itemRepository, never()).delete(any());
+        verify(itemRepository, never()).delete(any(ItemRecord.class));
         verifyNoInteractions(itemMapper, javers);
     }
 
@@ -234,7 +234,7 @@ class FridgeServiceTests {
 
         assertSame(otherFridge, item.getFridge());
         verify(itemRepository, never()).save(any());
-        verify(itemRepository, never()).delete(any());
+        verify(itemRepository, never()).delete(any(ItemRecord.class));
         verifyNoInteractions(itemMapper, javers);
     }
 
@@ -516,25 +516,28 @@ class FridgeServiceTests {
     @Test
     void getInvitesForUserReturnsEmptyListWhenThereAreNoInvites() {
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
-        when(fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(user, FridgeInviteStatus.INVITED, NOW))
-                .thenReturn(List.of());
+                PageRequest pageable = PageRequest.of(0, 20);
+        when(fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
+                user, FridgeInviteStatus.INVITED, NOW, pageable)).thenReturn(Page.empty(pageable));
 
-        assertTrue(fridgeService.getInvitesForUser().isEmpty());
+        assertTrue(fridgeService.getInvitesForUser(pageable).isEmpty());
     }
 
     @Test
         void getInvitesForUserAsksOnlyForPendingUnexpiredInvitesAndMapsThem() {
         FridgeInvites pending = invite(40L, user, otherUser, fridge, FridgeInviteStatus.INVITED);
         when(userUtils.getUserFromAuthentication()).thenReturn(otherUser);
+                PageRequest pageable = PageRequest.of(0, 20);
         when(fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
-                otherUser, FridgeInviteStatus.INVITED, NOW)).thenReturn(List.of(pending));
+                otherUser, FridgeInviteStatus.INVITED, NOW, pageable))
+                .thenReturn(new PageImpl<>(List.of(pending), pageable, 1));
 
-        List<InvitesResponseDto> result = fridgeService.getInvitesForUser();
+        List<InvitesResponseDto> result = fridgeService.getInvitesForUser(pageable).getContent();
 
         assertEquals(1, result.size());
         assertEquals(40L, result.getFirst().getId());
         assertEquals(user.getUsername(), result.getFirst().getUsername());
-                assertEquals(fridge.getName(), result.getFirst().getFridgeName());
+        assertEquals(fridge.getName(), result.getFirst().getFridgeName());
         assertEquals(pending.getExpiresAt(), result.getFirst().getExpiresAt());
     }
 

@@ -26,7 +26,7 @@ class InviteIntegrationTests extends ApiIntegrationTest {
 
         mockMvc.perform(outsider.as(get(Paths.INVITES)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.content.length()").value(0));
     }
 
     @Test
@@ -38,7 +38,7 @@ class InviteIntegrationTests extends ApiIntegrationTest {
 
         acceptInvite(invited, inviteId);
 
-        mockMvc.perform(invited.as(get(Paths.INVITES))).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(invited.as(get(Paths.INVITES))).andExpect(jsonPath("$.content.length()").value(0));
         mockMvc.perform(invited.as(post(Paths.LEAVE))).andExpect(status().is2xxSuccessful());
         mockMvc.perform(invited.as(Paths.acceptInvite(inviteId))).andExpect(status().isConflict());
         assertEquals("ACCEPTED", jdbcTemplate.queryForObject(
@@ -69,7 +69,7 @@ class InviteIntegrationTests extends ApiIntegrationTest {
         jdbcTemplate.update("update fridge_invites set expires_at = now() - interval '1 minute' where id = ?",
                 inviteId);
 
-        mockMvc.perform(invited.as(get(Paths.INVITES))).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(invited.as(get(Paths.INVITES))).andExpect(jsonPath("$.content.length()").value(0));
         mockMvc.perform(invited.as(Paths.acceptInvite(inviteId))).andExpect(status().isConflict());
         mockMvc.perform(invited.as(get(Paths.FRIDGE))).andExpect(status().isNotFound());
 
