@@ -10,6 +10,7 @@ import com.example.smartfridge.exceptions.UserAlreadyExistsException;
 import com.example.smartfridge.mappers.UserMapper;
 import com.example.smartfridge.repositories.UserRepository;
 import com.example.smartfridge.security.JwtProvider;
+import com.example.smartfridge.security.RateLimiter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -17,6 +18,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -28,9 +31,12 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final AuthenticationManager authenticationManager;
     private final RefreshTokenService refreshTokenService;
+    private final RateLimiter rateLimiter;
 
     @Transactional
     public AuthResponseDto login(LoginRequestDto request) {
+        // Per-username limit on top of the per-address filter, so one account cannot be guessed from many addresses.
+        rateLimiter.check("login-user " + request.username().strip().toLowerCase(Locale.ROOT));
         Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.username(), request.password()));
         User user = (User) auth.getPrincipal();

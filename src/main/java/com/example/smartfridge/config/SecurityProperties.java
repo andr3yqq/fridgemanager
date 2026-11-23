@@ -1,6 +1,7 @@
 package com.example.smartfridge.config;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +14,8 @@ import java.util.List;
 /** Security settings, bound from {@code app.security.*} and validated at startup. */
 @ConfigurationProperties(prefix = "app.security")
 @Validated
-public record SecurityProperties(@Valid @NotNull Jwt jwt, @Valid @NotNull Cors cors) {
+public record SecurityProperties(@Valid @NotNull Jwt jwt, @Valid @NotNull Cors cors,
+                                 @Valid @NotNull RateLimit rateLimit) {
 
     /**
      * @param secret          Base64-encoded HMAC key of at least 256 bits; comes from the environment only
@@ -29,5 +31,13 @@ public record SecurityProperties(@Valid @NotNull Jwt jwt, @Valid @NotNull Cors c
      * @param allowedOrigins exact origins allowed to call the API from a browser; never a wildcard
      */
     public record Cors(@NotEmpty List<@NotBlank String> allowedOrigins) {
+    }
+
+    /**
+     * @param maxAttempts how many login, registration or refresh calls one client address, and how many login
+     *                    attempts one username, may make per window
+     * @param window      length of the counting window
+     */
+    public record RateLimit(@Min(1) int maxAttempts, @NotNull Duration window) {
     }
 }

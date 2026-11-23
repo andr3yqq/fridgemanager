@@ -33,7 +33,8 @@ class JwtProviderTests {
     private static JwtProvider provider(String secret, String issuer, Instant now) {
         SecurityProperties properties = new SecurityProperties(
                 new SecurityProperties.Jwt(secret, issuer, ACCESS_TTL, Duration.ofDays(14)),
-                new SecurityProperties.Cors(List.of("http://localhost:3000")));
+                new SecurityProperties.Cors(List.of("http://localhost:3000")),
+                new SecurityProperties.RateLimit(10, Duration.ofMinutes(1)));
         return new JwtProvider(properties, Clock.fixed(now, ZoneOffset.UTC));
     }
 

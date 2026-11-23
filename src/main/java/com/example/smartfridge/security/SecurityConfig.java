@@ -30,6 +30,7 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService customUserDetailsService;
     private final JwtFilter jwtFilter;
+    private final AuthRateLimitFilter authRateLimitFilter;
 
     private final SecurityProperties securityProperties;
 
@@ -71,7 +72,8 @@ public class SecurityConfig {
                                     """);
                         })
                 )
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(authRateLimitFilter, JwtFilter.class);
 
         return http.build();
     }

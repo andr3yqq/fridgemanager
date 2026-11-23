@@ -9,6 +9,7 @@ import com.example.smartfridge.exceptions.UserAlreadyExistsException;
 import com.example.smartfridge.mappers.UserMapper;
 import com.example.smartfridge.repositories.UserRepository;
 import com.example.smartfridge.security.JwtProvider;
+import com.example.smartfridge.security.RateLimiter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -50,6 +51,9 @@ class AuthServiceTests {
 
     @Mock
     private RefreshTokenService refreshTokenService;
+
+    @Mock
+    private RateLimiter rateLimiter;
 
     @InjectMocks
     private AuthService authService;

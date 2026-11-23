@@ -28,6 +28,10 @@ public class TestcontainersConfiguration {
         byte[] key = new byte[48];
         new SecureRandom().nextBytes(key);
         String secret = Base64.getEncoder().encodeToString(key);
-        return registry -> registry.add("JWT_SECRET", () -> secret);
+        return registry -> {
+            registry.add("JWT_SECRET", () -> secret);
+            // Every test registers users from the same address; the limit itself is covered by RateLimitIntegrationTests.
+            registry.add("AUTH_RATE_LIMIT", () -> 1_000_000);
+        };
     }
 }
