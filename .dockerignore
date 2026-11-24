@@ -1,0 +1,15 @@
+# Only the backend sources and the Maven wrapper are needed to build the image.
+.git
+.github
+.idea
+.vscode
+*.iml
+target
+frontend
+.env
+.env.*
+!.env.example
+*.md
+compose.yaml
+Dockerfile
+.dockerignore
