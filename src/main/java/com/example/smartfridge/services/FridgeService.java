@@ -56,6 +56,7 @@ public class FridgeService {
     private final Clock clock;
     private final AppProperties appProperties;
     private final FridgeCalendar fridgeCalendar;
+    private final AuditHistoryCleaner auditHistoryCleaner;
 
     @Transactional(readOnly = true)
     public FridgeDto getCurrentUserFridgeDto() {
@@ -253,6 +254,9 @@ public class FridgeService {
         userRepository.saveAll(members);
         fridgeInvitesRepository.deleteByFridge(fridge);
         fridgeRepository.delete(fridge);
+        // Items, grocery lists and the activity log go with the fridge through cascades; the change history
+        // kept by JaVers lives in its own tables and has to be removed explicitly.
+        auditHistoryCleaner.deleteHistoryOfFridge(fridge.getId());
     }
 
     @Transactional

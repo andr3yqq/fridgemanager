@@ -86,6 +86,9 @@ class FridgeServiceTests {
     @Mock
     private Javers javers;
 
+    @Mock
+    private AuditHistoryCleaner auditHistoryCleaner;
+
         private static final Instant NOW = Instant.parse("2026-09-20T10:00:00Z");
     private static final Duration INVITE_TTL = Duration.ofDays(7);
 
@@ -102,7 +105,8 @@ class FridgeServiceTests {
         void setUp() {
         fridgeService = new FridgeService(itemRepository, itemMapper, fridgeMapper, fridgeInvitesMapper,
                 userRepository, fridgeRepository, fridgeInvitesRepository, userMapper, userUtils,
-                fridgeActivityService, javers, clock, appProperties, new FridgeCalendar(clock, appProperties));
+                fridgeActivityService, javers, clock, appProperties, new FridgeCalendar(clock, appProperties),
+                auditHistoryCleaner);
         user = new User();
         user.setId(1L);
         user.setUsername("current");
@@ -382,6 +386,7 @@ class FridgeServiceTests {
         verify(userRepository).saveAll(fridge.getUsers());
         verify(fridgeInvitesRepository).deleteByFridge(fridge);
         verify(fridgeRepository).delete(fridge);
+        verify(auditHistoryCleaner).deleteHistoryOfFridge(fridge.getId());
     }
 
     @Test
@@ -392,7 +397,8 @@ class FridgeServiceTests {
 
         assertThrows(UserIsNotOwnerOfFridgeException.class, () -> fridgeService.deleteFridge());
         assertSame(fridge, user.getFridge());
-        verifyNoInteractions(userRepository, fridgeRepository, fridgeInvitesRepository, fridgeActivityService);
+        verifyNoInteractions(userRepository, fridgeRepository, fridgeInvitesRepository, fridgeActivityService,
+                auditHistoryCleaner);
     }
 
     @Test
@@ -404,7 +410,8 @@ class FridgeServiceTests {
 
         assertThrows(UserDoesNotHaveFridgeException.class, () -> fridgeService.deleteFridge());
 
-        verifyNoInteractions(userRepository, fridgeRepository, fridgeInvitesRepository, fridgeActivityService);
+        verifyNoInteractions(userRepository, fridgeRepository, fridgeInvitesRepository, fridgeActivityService,
+                auditHistoryCleaner);
     }
 
     @Test
