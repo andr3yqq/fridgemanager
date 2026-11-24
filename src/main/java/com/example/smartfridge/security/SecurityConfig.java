@@ -1,6 +1,7 @@
 package com.example.smartfridge.security;
 
 import com.example.smartfridge.config.SecurityProperties;
+import com.example.smartfridge.enums.Role;
 import com.example.smartfridge.services.CustomUserDetailsService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,8 @@ public class SecurityConfig {
 
     /** Everything else requires a valid access token. */
     private static final String[] PUBLIC_ENDPOINTS = {
-            "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"
+            "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout",
+            "/actuator/health", "/actuator/health/**", "/actuator/info"
     };
 
     @Bean
@@ -54,6 +56,8 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        // Metrics and any other management endpoint are for operators only.
+                        .requestMatchers("/actuator/**").hasRole(Role.ADMIN.name())
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exception -> exception

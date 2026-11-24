@@ -12,7 +12,10 @@ import com.example.smartfridge.repositories.UserRepository;
 import com.example.smartfridge.security.JwtProvider;
 import com.example.smartfridge.security.RateLimiter;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +27,8 @@ import java.util.Locale;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AuthService.class);
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -37,9 +42,17 @@ public class AuthService {
     public AuthResponseDto login(LoginRequestDto request) {
         // Per-username limit on top of the per-address filter, so one account cannot be guessed from many addresses.
         rateLimiter.check("login-user " + request.username().strip().toLowerCase(Locale.ROOT));
-        Authentication auth = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.username(), request.password()));
+        Authentication auth;
+        try {
+            auth = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.username(), request.password()));
+        } catch (AuthenticationException e) {
+            // The reason stays in the log; the client only ever learns "invalid username or password".
+            LOGGER.warn("Login failed: username={}, reason={}", request.username(), e.getClass().getSimpleName());
+            throw e;
+        }
         User user = (User) auth.getPrincipal();
+        LOGGER.info("Login succeeded: userId={}", user.getId());
         return newSession(user);
     }
 
@@ -61,6 +74,7 @@ public class AuthService {
                 .build();
         user.setPassword(passwordEncoder.encode(request.password()));
         userRepository.saveAndFlush(user);
+        LOGGER.info("User registered: userId={}", user.getId());
 
         return newSession(user);
     }

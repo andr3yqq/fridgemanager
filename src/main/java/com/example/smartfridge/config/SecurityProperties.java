@@ -6,16 +6,21 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.util.unit.DataSize;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
 import java.util.List;
 
-/** Security settings, bound from {@code app.security.*} and validated at startup. */
+/**
+ * Security settings, bound from {@code app.security.*} and validated at startup.
+ *
+ * @param maxRequestSize largest request body the API accepts
+ */
 @ConfigurationProperties(prefix = "app.security")
 @Validated
 public record SecurityProperties(@Valid @NotNull Jwt jwt, @Valid @NotNull Cors cors,
-                                 @Valid @NotNull RateLimit rateLimit) {
+                                 @Valid @NotNull RateLimit rateLimit, @NotNull DataSize maxRequestSize) {
 
     /**
      * @param secret          Base64-encoded HMAC key of at least 256 bits; comes from the environment only

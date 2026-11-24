@@ -26,6 +26,8 @@ import org.javers.core.Javers;
 import org.javers.core.commit.CommitMetadata;
 import org.javers.core.diff.changetype.ValueChange;
 import org.javers.repository.jql.QueryBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -42,6 +44,8 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class FridgeService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(FridgeService.class);
+
     private final ItemRepository itemRepository;
     private final ItemMapper itemMapper;
     private final FridgeMapper fridgeMapper;
@@ -218,6 +222,7 @@ public class FridgeService {
         fridgeRepository.save(fridge);
         user.setFridge(fridge);
         userRepository.save(user);
+        LOGGER.info("Fridge created: fridgeId={}, ownerId={}", fridge.getId(), user.getId());
         return fridgeMapper.toFridgeDto(fridge);
     }
 
@@ -239,6 +244,7 @@ public class FridgeService {
         Fridge saved = fridgeRepository.saveAndFlush(fridge);
         fridgeActivityService.recordUserLog(user, AuditAction.FRIDGE_UPDATED, AuditEntityType.FRIDGE, fridge,
                 fridge.getId(), fridge.getName(), Map.of());
+        LOGGER.info("Fridge settings changed: fridgeId={}, userId={}", fridge.getId(), user.getId());
         return fridgeMapper.toFridgeDto(saved);
     }
 
@@ -257,6 +263,8 @@ public class FridgeService {
         // Items, grocery lists and the activity log go with the fridge through cascades; the change history
         // kept by JaVers lives in its own tables and has to be removed explicitly.
         auditHistoryCleaner.deleteHistoryOfFridge(fridge.getId());
+        LOGGER.info("Fridge deleted: fridgeId={}, ownerId={}, membersRemoved={}", fridge.getId(), user.getId(),
+                members.size());
     }
 
     @Transactional
@@ -298,6 +306,8 @@ public class FridgeService {
         fridgeInvitesRepository.save(invite);
         fridgeActivityService.recordUserLog(currentUser, AuditAction.USER_INVITED, AuditEntityType.USER, invitedUser.getId(),
                 invitedUser.getUsername(), Map.of(DetailsKeys.INVITED_BY, currentUser.getUsername()));
+        LOGGER.info("Member invited: fridgeId={}, invitedBy={}, invitedUserId={}", fridge.getId(),
+                currentUser.getId(), invitedUser.getId());
         return fridgeInvitesMapper.toDto(invite);
     }
 
@@ -322,6 +332,7 @@ public class FridgeService {
         userRepository.save(user);
         fridgeActivityService.recordUserLog(user, AuditAction.USER_LEFT, AuditEntityType.USER, fridge, user.getId(),
                 user.getUsername(), Map.of());
+        LOGGER.info("Member left: fridgeId={}, userId={}", fridge.getId(), user.getId());
         return userMapper.toUserDto(user);
     }
 
@@ -346,6 +357,8 @@ public class FridgeService {
         userRepository.save(user);
         fridgeActivityService.recordUserLog(user, AuditAction.USER_JOINED, AuditEntityType.USER, user.getId(),
                 user.getUsername(), Map.of(DetailsKeys.INVITED_BY, invite.getUser().getUsername()));
+        LOGGER.info("Member joined: fridgeId={}, userId={}, inviteId={}", newFridge.getId(), user.getId(),
+                invite.getId());
         return userMapper.toUserDto(user);
     }
 

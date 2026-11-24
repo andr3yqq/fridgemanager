@@ -7,6 +7,7 @@ import io.jsonwebtoken.IncorrectClaimException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.security.SignatureException;
 import org.junit.jupiter.api.Test;
+import org.springframework.util.unit.DataSize;
 
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -34,7 +35,8 @@ class JwtProviderTests {
         SecurityProperties properties = new SecurityProperties(
                 new SecurityProperties.Jwt(secret, issuer, ACCESS_TTL, Duration.ofDays(14)),
                 new SecurityProperties.Cors(List.of("http://localhost:3000")),
-                new SecurityProperties.RateLimit(10, Duration.ofMinutes(1)));
+                new SecurityProperties.RateLimit(10, Duration.ofMinutes(1)),
+                DataSize.ofKilobytes(256));
         return new JwtProvider(properties, Clock.fixed(now, ZoneOffset.UTC));
     }
 

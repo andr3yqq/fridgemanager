@@ -9,6 +9,8 @@ import com.example.smartfridge.mappers.UserMapper;
 import com.example.smartfridge.repositories.UserRepository;
 import com.example.smartfridge.utils.UserUtils;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class AccountService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AccountService.class);
 
     private final UserUtils userUtils;
     private final UserMapper userMapper;
@@ -38,6 +42,7 @@ public class AccountService {
             throw new PasswordReuseException("New password cannot be the same as the old password.");
         }
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            LOGGER.warn("Password change rejected, wrong current password: userId={}", user.getId());
             throw new InvalidOldPasswordException("Old password is incorrect.");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
@@ -45,5 +50,6 @@ public class AccountService {
         user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
         refreshTokenService.revokeAll(user);
+        LOGGER.info("Password changed, all sessions ended: userId={}", user.getId());
     }
 }
