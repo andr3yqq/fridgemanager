@@ -168,7 +168,8 @@ public class GroceryService {
         return groceryListMapper.toGroceryListDto(saved);
     }
 
-    //it doesn't audit each item deletion with list as intended
+    // The list's items are removed by a database cascade, so the change history records the deletion of the
+    // list itself, not one entry per item.
     @Transactional
     public void deleteList(Long id) {
         GroceryList groceryList = validateListOwnership(id);
@@ -247,7 +248,7 @@ public class GroceryService {
         return groceryItemMapper.toGroceryItemDto(saved);
     }
 
-    //copies purchased items to fridge and marks them as not purchased for future list use
+    /** Copies purchased items into the fridge and marks them as not purchased, so the list can be reused. */
     @Transactional
     public List<ItemRecordDto> copyPurchasedItemsToFridge(Long listId, List<MoveToFridgeItemRequest> purchasedItems) {
         GroceryList groceryList = groceryListRepository.findById(listId)

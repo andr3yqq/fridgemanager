@@ -12,20 +12,7 @@
     <artifactId>smartfridge</artifactId>
     <version>0.8.0-SNAPSHOT</version>
     <name>smartfridge</name>
-    <description>smart fridge</description>
-    <url/>
-    <licenses>
-        <license/>
-    </licenses>
-    <developers>
-        <developer/>
-    </developers>
-    <scm>
-        <connection/>
-        <developerConnection/>
-        <tag/>
-        <url/>
-    </scm>
+    <description>Backend for shared household fridge inventory and grocery lists</description>
     <properties>
         <java.version>25</java.version>
     </properties>

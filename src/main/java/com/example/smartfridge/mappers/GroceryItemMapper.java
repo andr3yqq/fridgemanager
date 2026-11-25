@@ -6,14 +6,12 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-import java.util.List;
-
 @Mapper(componentModel = "spring", uses = StringTrimmer.class)
 public interface GroceryItemMapper {
     GroceryItemDto toGroceryItemDto(GroceryItem groceryItem);
 
-    List<GroceryItemDto> toGroceryItemDtoList(List<GroceryItem> groceryItems);
-
+    // Server-owned fields are never taken from a request body.
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
@@ -21,11 +19,11 @@ public interface GroceryItemMapper {
     @Mapping(target = "groceryList", ignore = true)
     GroceryItem toGroceryItem(GroceryItemDto groceryItemDto);
 
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
-    @Mapping(target = "id", ignore = true)
     @Mapping(target = "groceryList", ignore = true)
     void updateGroceryItemFromDto(GroceryItemDto groceryItemDto, @MappingTarget GroceryItem groceryItem);
 }
