@@ -40,7 +40,9 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ENDPOINTS = {
             ApiPaths.AUTH + "/login", ApiPaths.AUTH + "/register", ApiPaths.AUTH + "/refresh",
             ApiPaths.AUTH + "/logout",
-            "/actuator/health", "/actuator/health/**", "/actuator/info"
+            "/actuator/health", "/actuator/health/**", "/actuator/info",
+            // API documentation; switched off in the prod profile unless API_DOCS_ENABLED=true.
+            "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**"
     };
 
     @Bean
