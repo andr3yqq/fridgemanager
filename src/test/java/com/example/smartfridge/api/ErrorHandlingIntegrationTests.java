@@ -64,7 +64,7 @@ class ErrorHandlingIntegrationTests extends ApiIntegrationTest {
     @Test
     void unknownRouteReturns404() throws Exception {
         Session user = register("route");
-        mockMvc.perform(user.as(get("/api/does-not-exist")))
+        mockMvc.perform(user.as(get("/api/v1/does-not-exist")))
                 .andExpect(status().isNotFound());
     }
 

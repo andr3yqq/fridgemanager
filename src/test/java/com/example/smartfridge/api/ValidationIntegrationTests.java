@@ -135,7 +135,7 @@ class ValidationIntegrationTests extends ApiIntegrationTest {
         mockMvc.perform(owner.as(get(Paths.ITEMS))).andExpect(jsonPath("$.content.length()").value(0));
 
         mockMvc.perform(json(owner.as(post(Paths.moveToFridge(listId))), TestBodies.moveToFridge(itemInList)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
         mockMvc.perform(owner.as(get(Paths.ITEMS)))
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].name").value("Moved"));

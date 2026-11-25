@@ -9,7 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/users/me")
+@RequestMapping(ApiPaths.ME)
 @RequiredArgsConstructor
 public class AccountController {
 

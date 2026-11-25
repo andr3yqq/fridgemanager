@@ -2,6 +2,7 @@ package com.example.smartfridge.api;
 
 import org.junit.jupiter.api.Test;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -56,7 +57,7 @@ class FridgeFlowIntegrationTests extends ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.action == 'USER_JOINED')].username").value(member.username()));
 
-        mockMvc.perform(member.as(post(Paths.LEAVE))).andExpect(status().is2xxSuccessful());
+        mockMvc.perform(member.as(Paths.leave())).andExpect(status().is2xxSuccessful());
         mockMvc.perform(member.as(get(Paths.item(itemId)))).andExpect(status().isNotFound());
     }
 
@@ -76,5 +77,60 @@ class FridgeFlowIntegrationTests extends ApiIntegrationTest {
         mockMvc.perform(owner.as(get(Paths.GROCERY_LISTS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$..[?(@.id == %d)].name".formatted(listId)).value("Weekly"));
+    }
+
+    @Test
+    void createsReturn201WithALocationThatResolvesAndDeletesReturn204() throws Exception {
+        Session owner = register("owner");
+        String fridgeLocation = mockMvc.perform(json(owner.as(post(Paths.FRIDGE)), TestBodies.fridge("Home")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+        mockMvc.perform(owner.as(get(fridgeLocation))).andExpect(status().isOk());
+
+        String itemLocation = mockMvc.perform(json(owner.as(post(Paths.ITEMS)), TestBodies.item("Milk", 1)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+        mockMvc.perform(owner.as(get(itemLocation)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Milk"));
+
+        String listLocation = mockMvc.perform(
+                        json(owner.as(post(Paths.GROCERY_LISTS)), TestBodies.groceryList("Weekly")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+        mockMvc.perform(owner.as(get(listLocation))).andExpect(jsonPath("$.name").value("Weekly"));
+
+        String groceryItemLocation = mockMvc.perform(
+                        json(owner.as(post(listLocation + "/items")), TestBodies.groceryItem("Eggs")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+
+        mockMvc.perform(owner.as(delete(groceryItemLocation))).andExpect(status().isNoContent());
+        mockMvc.perform(owner.as(delete(listLocation))).andExpect(status().isNoContent());
+        mockMvc.perform(owner.as(delete(itemLocation))).andExpect(status().isNoContent());
+        mockMvc.perform(owner.as(get(itemLocation))).andExpect(status().isNotFound());
+        mockMvc.perform(owner.as(get(listLocation))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void groceryItemIsOnlyReachableThroughItsOwnListAndCanBeMarkedPurchased() throws Exception {
+        Session owner = register("owner");
+        createFridge(owner, "Home");
+        long listId = createGroceryList(owner, "Weekly");
+        long otherListId = createGroceryList(owner, "Party");
+        long groceryItemId = addGroceryItem(owner, listId, "Eggs");
+
+        mockMvc.perform(owner.as(Paths.purchase(otherListId, groceryItemId, true))).andExpect(status().isNotFound());
+        mockMvc.perform(owner.as(delete(Paths.groceryItem(otherListId, groceryItemId))))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(owner.as(Paths.purchase(listId, groceryItemId, true)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.purchased").value(true))
+                .andExpect(jsonPath("$.name").value("Eggs"));
+        mockMvc.perform(owner.as(get(Paths.groceryItemHistory(listId, groceryItemId))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].field").value("purchased"))
+                .andExpect(jsonPath("$[0].changedAt").value(org.hamcrest.Matchers.endsWith("Z")));
     }
 }

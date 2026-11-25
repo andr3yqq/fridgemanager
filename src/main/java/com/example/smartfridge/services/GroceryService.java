@@ -127,7 +127,7 @@ public class GroceryService {
                     Optional<CommitMetadata> metadata = change.getCommitMetadata();
                     return new ItemChangeDto(
                             metadata.map(CommitMetadata::getAuthor).orElse("unknown"),
-                            metadata.map(commit -> commit.getCommitDate().toString()).orElse(""),
+                            metadata.map(commit -> commit.getCommitDateInstant().toString()).orElse(""),
                             change.getPropertyName(),
                             Objects.toString(change.getLeft(), null),
                             Objects.toString(change.getRight(), null));
@@ -183,6 +183,39 @@ public class GroceryService {
         groceryItem.setId(null);
         groceryItem.setGroceryList(groceryList);
         return groceryItemMapper.toGroceryItemDto(groceryItemRepository.save(groceryItem));
+    }
+
+    // The item-level routes are nested under their list, so an item is only reachable through its own list.
+    private void requireItemOnList(Long listId, Long itemId) {
+        GroceryItem groceryItem = groceryItemRepository.findById(itemId)
+                .orElseThrow(() -> new GroceryItemNotFoundException("Grocery item not found"));
+        if (!Objects.equals(groceryItem.getGroceryList().getId(), listId)) {
+            throw new GroceryItemNotFoundException("Grocery item not found");
+        }
+    }
+
+    @Transactional
+    public void deleteItem(Long listId, Long itemId) {
+        requireItemOnList(listId, itemId);
+        deleteItem(itemId);
+    }
+
+    @Transactional
+    public GroceryItemDto updateItem(Long listId, Long itemId, GroceryItemDto groceryItemDto) {
+        requireItemOnList(listId, itemId);
+        return updateItem(itemId, groceryItemDto);
+    }
+
+    @Transactional
+    public GroceryItemDto toggleItemPurchased(Long listId, Long itemId, boolean purchased) {
+        requireItemOnList(listId, itemId);
+        return toggleItemPurchased(itemId, purchased);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ItemChangeDto> getGroceryItemHistory(Long listId, Long itemId, int offset, int limit) {
+        requireItemOnList(listId, itemId);
+        return getGroceryItemHistory(itemId, offset, limit);
     }
 
     @Transactional

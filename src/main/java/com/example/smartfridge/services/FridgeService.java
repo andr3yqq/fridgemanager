@@ -125,7 +125,7 @@ public class FridgeService {
                     Optional<CommitMetadata> metadata = change.getCommitMetadata();
                     return new ItemChangeDto(
                             metadata.map(CommitMetadata::getAuthor).orElse("unknown"),
-                            metadata.map(commit -> commit.getCommitDate().toString()).orElse(""),
+                            metadata.map(commit -> commit.getCommitDateInstant().toString()).orElse(""),
                             change.getPropertyName(),
                             Objects.toString(change.getLeft(), null),
                             Objects.toString(change.getRight(), null));

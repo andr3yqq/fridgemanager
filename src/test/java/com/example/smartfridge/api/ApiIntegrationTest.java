@@ -71,19 +71,19 @@ public abstract class ApiIntegrationTest {
 
     protected long addGroceryItem(Session user, long listId, String name) throws Exception {
         return readLong(mockMvc.perform(json(user.as(post(Paths.groceryItems(listId))), TestBodies.groceryItem(name)))
-                .andExpect(status().is2xxSuccessful())
+                .andExpect(status().isCreated())
                 .andReturn(), "$.id");
     }
 
     protected long invite(Session inviter, Session invited) throws Exception {
         return readLong(mockMvc.perform(inviter.as(Paths.invite(invited.username())))
-                .andExpect(status().is2xxSuccessful())
+                .andExpect(status().isCreated())
                 .andReturn(), "$.id");
     }
 
     protected void acceptInvite(Session invited, long inviteId) throws Exception {
         mockMvc.perform(invited.as(Paths.acceptInvite(inviteId)))
-                .andExpect(status().is2xxSuccessful());
+                .andExpect(status().isOk());
     }
 
     /** A second member of the owner's fridge. */

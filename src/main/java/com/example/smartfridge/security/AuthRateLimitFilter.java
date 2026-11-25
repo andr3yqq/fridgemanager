@@ -1,5 +1,6 @@
 package com.example.smartfridge.security;
 
+import com.example.smartfridge.controllers.ApiPaths;
 import com.example.smartfridge.exceptions.RateLimitExceededException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,7 +25,8 @@ import java.util.Set;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthRateLimitFilter.class);
-    private static final Set<String> LIMITED_SUFFIXES = Set.of("/auth/login", "/auth/register", "/auth/refresh");
+    private static final Set<String> LIMITED_PATHS = Set.of(
+            ApiPaths.AUTH + "/login", ApiPaths.AUTH + "/register", ApiPaths.AUTH + "/refresh");
 
     private final RateLimiter rateLimiter;
 
@@ -33,8 +35,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         if (!HttpMethod.POST.matches(request.getMethod())) {
             return true;
         }
-        String path = request.getRequestURI();
-        return LIMITED_SUFFIXES.stream().noneMatch(path::endsWith);
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return !LIMITED_PATHS.contains(path);
     }
 
     @Override

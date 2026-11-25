@@ -62,7 +62,7 @@ class HouseholdIsolationIntegrationTests extends ApiIntegrationTest {
                 () -> json(post(Paths.groceryItems(listId)), TestBodies.groceryItem("hacked")));
         attacks.put("read grocery item history", () -> get(Paths.groceryItemHistory(listId, groceryItemId)));
         attacks.put("update grocery item",
-                () -> json(put(Paths.groceryItemUpdate(listId, groceryItemId)), TestBodies.groceryItem("hacked")));
+                () -> json(put(Paths.groceryItem(listId, groceryItemId)), TestBodies.groceryItem("hacked")));
         attacks.put("mark grocery item purchased", () -> Paths.purchase(listId, groceryItemId, true));
         attacks.put("delete grocery item", () -> delete(Paths.groceryItem(listId, groceryItemId)));
         attacks.put("move purchased items to fridge",
@@ -115,7 +115,7 @@ class HouseholdIsolationIntegrationTests extends ApiIntegrationTest {
         Session member = joinAsMember(owner, "member");
         mockMvc.perform(member.as(get(Paths.item(itemId)))).andExpect(status().isOk());
 
-        mockMvc.perform(member.as(post(Paths.LEAVE))).andExpect(status().is2xxSuccessful());
+        mockMvc.perform(member.as(Paths.leave())).andExpect(status().is2xxSuccessful());
 
         mockMvc.perform(member.as(get(Paths.item(itemId)))).andExpect(status().isNotFound());
         mockMvc.perform(member.as(get(Paths.ITEMS))).andExpect(status().isNotFound());
@@ -147,7 +147,7 @@ class HouseholdIsolationIntegrationTests extends ApiIntegrationTest {
 
         mockMvc.perform(member.as(delete(Paths.FRIDGE))).andExpect(status().isForbidden());
         mockMvc.perform(owner.as(get(Paths.FRIDGE))).andExpect(status().isOk());
-        mockMvc.perform(owner.as(post(Paths.LEAVE))).andExpect(status().isForbidden());
+        mockMvc.perform(owner.as(Paths.leave())).andExpect(status().isForbidden());
         mockMvc.perform(owner.as(delete(Paths.FRIDGE))).andExpect(status().isNoContent());
         mockMvc.perform(member.as(get(Paths.FRIDGE))).andExpect(status().isNotFound());
     }

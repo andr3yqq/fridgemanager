@@ -39,7 +39,7 @@ class InviteIntegrationTests extends ApiIntegrationTest {
         acceptInvite(invited, inviteId);
 
         mockMvc.perform(invited.as(get(Paths.INVITES))).andExpect(jsonPath("$.content.length()").value(0));
-        mockMvc.perform(invited.as(post(Paths.LEAVE))).andExpect(status().is2xxSuccessful());
+        mockMvc.perform(invited.as(Paths.leave())).andExpect(status().is2xxSuccessful());
         mockMvc.perform(invited.as(Paths.acceptInvite(inviteId))).andExpect(status().isConflict());
         assertEquals("ACCEPTED", jdbcTemplate.queryForObject(
                 "select status from fridge_invites where id = ?", String.class, inviteId));
@@ -55,7 +55,7 @@ class InviteIntegrationTests extends ApiIntegrationTest {
         mockMvc.perform(owner.as(Paths.invite(invited.username()))).andExpect(status().isConflict());
 
         acceptInvite(invited, firstInvite);
-        mockMvc.perform(invited.as(post(Paths.LEAVE))).andExpect(status().is2xxSuccessful());
+        mockMvc.perform(invited.as(Paths.leave())).andExpect(status().is2xxSuccessful());
         acceptInvite(invited, invite(owner, invited));
         mockMvc.perform(invited.as(get(Paths.FRIDGE))).andExpect(status().isOk());
     }

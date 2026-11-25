@@ -17,14 +17,14 @@ import java.net.URI;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/auth")
+@RequestMapping(ApiPaths.AUTH)
 public class AuthController {
 
     private final AuthService authService;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponseDto> register(@Valid @RequestBody RegisterRequestDto request) {
-        return ResponseEntity.created(URI.create("/users/me")).body(authService.register(request));
+        return ResponseEntity.created(URI.create(ApiPaths.ME)).body(authService.register(request));
     }
 
     @PostMapping("/login")

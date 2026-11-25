@@ -1,13 +1,11 @@
 package com.example.smartfridge.controllers;
 
-
 import com.example.smartfridge.dtos.*;
 import com.example.smartfridge.services.FridgeActivityService;
 import com.example.smartfridge.services.FridgeService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -21,34 +19,24 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
+/** The caller's own fridge. A user belongs to at most one fridge, so it is addressed without an ID. */
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/fridge")
+@RequestMapping(ApiPaths.FRIDGE)
 public class FridgeController {
 
     private final FridgeService fridgeService;
     private final FridgeActivityService fridgeActivityService;
 
-    @GetMapping("/items")
-    public ResponseEntity<PageResponse<ItemRecordDto>> allItemsByFridge(
-            @RequestParam(required = false) @Size(max = FieldLimits.CATEGORY) String category,
-            @RequestParam(required = false) @Size(max = FieldLimits.NAME) String name,
-            @RequestParam(required = false) LocalDate expiresBefore,
-            @RequestParam(required = false) LocalDate expiresAfter,
-            @PageableDefault(size = 20, sort = "expirationDate") Pageable pageable) {
-        ItemFilter filter = new ItemFilter(category, name, expiresBefore, expiresAfter);
-        return ResponseEntity.ok(PageResponse.of(fridgeService.allItemsByFridge(filter, pageable)));
-    }
-
     @GetMapping
-    public ResponseEntity<FridgeDto> allFridgeInfo() {
+    public ResponseEntity<FridgeDto> getFridge() {
         return ResponseEntity.ok(fridgeService.getCurrentUserFridgeDto());
     }
 
     @PostMapping
     public ResponseEntity<FridgeDto> createFridge(@Valid @RequestBody CreateFridgeRequest request) {
         FridgeDto createdFridge = fridgeService.createFridge(request.name(), request.timeZone());
-        return ResponseEntity.created(URI.create("/fridge/" + createdFridge.getId())).body(createdFridge);
+        return ResponseEntity.created(URI.create(ApiPaths.FRIDGE)).body(createdFridge);
     }
 
     @PatchMapping
@@ -62,25 +50,36 @@ public class FridgeController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/invites")
-    public ResponseEntity<PageResponse<InvitesResponseDto>> getInvitesForUser(
-            @PageableDefault(size = 20, sort = "expiresAt") Pageable pageable) {
-        return ResponseEntity.ok(PageResponse.of(fridgeService.getInvitesForUser(pageable)));
+    /** The caller leaves the fridge. The owner cannot leave. */
+    @DeleteMapping("/members/me")
+    public ResponseEntity<Void> leaveFridge() {
+        fridgeService.leaveFridge();
+        return ResponseEntity.noContent().build();
     }
 
+    /** Invites a user by username. Only the owner may invite. */
     @PostMapping("/invites")
     public ResponseEntity<FridgeInvitesDto> inviteUser(@Valid @RequestBody InviteRequest request) {
-        return ResponseEntity.ok(fridgeService.inviteUser(request.username()));
+        FridgeInvitesDto invite = fridgeService.inviteUser(request.username());
+        return ResponseEntity.created(URI.create(ApiPaths.INVITES + "/" + invite.getId())).body(invite);
     }
 
-    @PostMapping("/invites/join")
-    public ResponseEntity<UserDto> joinFridge(@RequestBody @NotNull @Positive Long inviteId) {
-        return ResponseEntity.ok(fridgeService.joinFridge(inviteId));
+    @GetMapping("/items")
+    public ResponseEntity<PageResponse<ItemRecordDto>> getItems(
+            @RequestParam(required = false) @Size(max = FieldLimits.CATEGORY) String category,
+            @RequestParam(required = false) @Size(max = FieldLimits.NAME) String name,
+            @RequestParam(required = false) LocalDate expiresBefore,
+            @RequestParam(required = false) LocalDate expiresAfter,
+            @PageableDefault(size = 20, sort = "expirationDate") Pageable pageable) {
+        ItemFilter filter = new ItemFilter(category, name, expiresBefore, expiresAfter);
+        return ResponseEntity.ok(PageResponse.of(fridgeService.allItemsByFridge(filter, pageable)));
     }
 
-    @PostMapping("/leave")
-    public ResponseEntity<UserDto> leaveFridge() {
-        return ResponseEntity.ok(fridgeService.leaveFridge());
+    @PostMapping("/items")
+    public ResponseEntity<ItemRecordDto> createItem(@Valid @RequestBody ItemRecordDto itemRecordDto) {
+        ItemRecordDto createdItem = fridgeService.createItem(itemRecordDto);
+        return ResponseEntity.created(URI.create(ApiPaths.FRIDGE_ITEMS + "/" + createdItem.getId()))
+                .body(createdItem);
     }
 
     @GetMapping("/items/{id}")
@@ -88,24 +87,17 @@ public class FridgeController {
         return ResponseEntity.ok(fridgeService.getItemById(id));
     }
 
-    @GetMapping("/items/{id}/history")
-    public ResponseEntity<List<ItemChangeDto>> getItemHistory(
-            @PathVariable @Positive Long id,
-            @RequestParam(defaultValue = "0") @Min(0) int offset,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(FieldLimits.MAX_HISTORY_PAGE) int limit) {
-        return ResponseEntity.ok(fridgeService.getItemHistory(id, offset, limit));
-    }
-
-    @PostMapping("/items")
-    public ResponseEntity<ItemRecordDto> createItem(@Valid @RequestBody ItemRecordDto itemRecordDto) {
-        ItemRecordDto createdItem = fridgeService.createItem(itemRecordDto);
-        return ResponseEntity.created(URI.create("/items/" + createdItem.getId())).body(createdItem);
-    }
-
+    /** Full replace: every field of the item is set from the body, which must carry the version last read. */
     @PutMapping("/items/{id}")
     public ResponseEntity<ItemRecordDto> updateItem(@PathVariable @Positive Long id,
                                                     @Valid @RequestBody ItemRecordDto itemRecordDto) {
         return ResponseEntity.ok(fridgeService.updateItem(id, itemRecordDto));
+    }
+
+    @DeleteMapping("/items/{id}")
+    public ResponseEntity<Void> deleteItem(@PathVariable @Positive Long id) {
+        fridgeService.deleteItem(id);
+        return ResponseEntity.noContent().build();
     }
 
     /** 200 with the updated item, or 204 when the last unit was consumed and the item was removed. */
@@ -123,14 +115,17 @@ public class FridgeController {
         return ResponseEntity.ok(fridgeService.restockItem(id, request.amount()));
     }
 
-    @DeleteMapping("/items/{id}")
-    public ResponseEntity<ItemRecordDto> deleteItem(@PathVariable @Positive Long id) {
-        return ResponseEntity.ok(fridgeService.deleteItem(id));
+    @GetMapping("/items/{id}/history")
+    public ResponseEntity<List<ItemChangeDto>> getItemHistory(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "0") @Min(0) int offset,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(FieldLimits.MAX_HISTORY_PAGE) int limit) {
+        return ResponseEntity.ok(fridgeService.getItemHistory(id, offset, limit));
     }
 
-    @GetMapping({"/activity", "/logs"})
-    public ResponseEntity<PageResponse<UserLogRecordDto>> fridgeActivity(@PageableDefault(size = 50, sort = "timestamp",
-            direction = Sort.Direction.DESC) Pageable pageable) {
+    @GetMapping("/activity")
+    public ResponseEntity<PageResponse<UserLogRecordDto>> getActivity(
+            @PageableDefault(size = 50, sort = "timestamp", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(PageResponse.of(fridgeActivityService.getFridgeActivity(pageable)));
     }
 }
