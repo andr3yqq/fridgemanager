@@ -1,16 +1,15 @@
 package com.example.smartfridge.mappers;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+
 import com.example.smartfridge.dtos.UserDto;
 import com.example.smartfridge.entities.User;
 import com.example.smartfridge.enums.Role;
-import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
-
 import java.lang.reflect.Field;
 import java.util.Arrays;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 
 class UserMapperTests {
 
@@ -31,11 +30,15 @@ class UserMapperTests {
         assertEquals("alice", dto.getUsername());
         for (Field field : UserDto.class.getDeclaredFields()) {
             field.setAccessible(true);
-            assertNotEquals(user.getPassword(), field.get(dto),
+            assertNotEquals(
+                    user.getPassword(),
+                    field.get(dto),
                     "UserDto field '" + field.getName() + "' exposes the password hash");
         }
-        assertEquals(0, Arrays.stream(UserDto.class.getDeclaredFields())
-                .filter(field -> field.getName().toLowerCase().contains("password"))
-                .count());
+        assertEquals(
+                0,
+                Arrays.stream(UserDto.class.getDeclaredFields())
+                        .filter(field -> field.getName().toLowerCase().contains("password"))
+                        .count());
     }
 }

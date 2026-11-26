@@ -1,14 +1,13 @@
 package com.example.smartfridge.api;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class InviteIntegrationTests extends ApiIntegrationTest {
 
@@ -38,11 +37,13 @@ class InviteIntegrationTests extends ApiIntegrationTest {
 
         acceptInvite(invited, inviteId);
 
-        mockMvc.perform(invited.as(get(Paths.INVITES))).andExpect(jsonPath("$.content.length()").value(0));
+        mockMvc.perform(invited.as(get(Paths.INVITES)))
+                .andExpect(jsonPath("$.content.length()").value(0));
         mockMvc.perform(invited.as(Paths.leave())).andExpect(status().is2xxSuccessful());
         mockMvc.perform(invited.as(Paths.acceptInvite(inviteId))).andExpect(status().isConflict());
-        assertEquals("ACCEPTED", jdbcTemplate.queryForObject(
-                "select status from fridge_invites where id = ?", String.class, inviteId));
+        assertEquals(
+                "ACCEPTED",
+                jdbcTemplate.queryForObject("select status from fridge_invites where id = ?", String.class, inviteId));
     }
 
     @Test
@@ -66,10 +67,11 @@ class InviteIntegrationTests extends ApiIntegrationTest {
         createFridge(owner, "Home");
         Session invited = register("invited");
         long inviteId = invite(owner, invited);
-        jdbcTemplate.update("update fridge_invites set expires_at = now() - interval '1 minute' where id = ?",
-                inviteId);
+        jdbcTemplate.update(
+                "update fridge_invites set expires_at = now() - interval '1 minute' where id = ?", inviteId);
 
-        mockMvc.perform(invited.as(get(Paths.INVITES))).andExpect(jsonPath("$.content.length()").value(0));
+        mockMvc.perform(invited.as(get(Paths.INVITES)))
+                .andExpect(jsonPath("$.content.length()").value(0));
         mockMvc.perform(invited.as(Paths.acceptInvite(inviteId))).andExpect(status().isConflict());
         mockMvc.perform(invited.as(get(Paths.FRIDGE))).andExpect(status().isNotFound());
 
@@ -87,7 +89,8 @@ class InviteIntegrationTests extends ApiIntegrationTest {
 
         Long days = jdbcTemplate.queryForObject(
                 "select extract(day from (expires_at - created_at))::bigint from fridge_invites where id = ?",
-                Long.class, inviteId);
+                Long.class,
+                inviteId);
         assertEquals(7L, days);
     }
 }

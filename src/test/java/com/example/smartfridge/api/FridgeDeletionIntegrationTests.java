@@ -1,9 +1,5 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -11,6 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 class FridgeDeletionIntegrationTests extends ApiIntegrationTest {
 
@@ -23,8 +23,9 @@ class FridgeDeletionIntegrationTests extends ApiIntegrationTest {
     }
 
     private int historyCommits(long fridgeId) {
-        return count("select count(*) from jv_commit_property where property_name = 'fridgeId' "
-                + "and property_value = ?", String.valueOf(fridgeId));
+        return count(
+                "select count(*) from jv_commit_property where property_name = 'fridgeId' " + "and property_value = ?",
+                String.valueOf(fridgeId));
     }
 
     @Test
@@ -34,7 +35,8 @@ class FridgeDeletionIntegrationTests extends ApiIntegrationTest {
         long fridgeId = createFridge(owner, "Doomed fridge");
         Session member = joinAsMember(owner, "member");
         long itemId = addItem(owner, marker + "-item", 2);
-        mockMvc.perform(json(owner.as(post(Paths.restock(itemId))), "{\"amount\":1}")).andExpect(status().isOk());
+        mockMvc.perform(json(owner.as(post(Paths.restock(itemId))), "{\"amount\":1}"))
+                .andExpect(status().isOk());
         long listId = createGroceryList(member, marker + "-list");
         addGroceryItem(member, listId, marker + "-grocery");
         invite(owner, register("pending"));
@@ -56,8 +58,8 @@ class FridgeDeletionIntegrationTests extends ApiIntegrationTest {
         assertEquals(0, count("select count(*) from fridge_invites where fridge_id = ?", fridgeId));
         assertEquals(0, historyCommits(fridgeId));
         assertEquals(0, count("select count(*) from jv_snapshot where state like ?", "%" + marker + "%"));
-        assertEquals(0, count("select count(*) from jv_commit_property where property_value like ?",
-                "%" + marker + "%"));
+        assertEquals(
+                0, count("select count(*) from jv_commit_property where property_value like ?", "%" + marker + "%"));
 
         // Members keep their accounts and can start over.
         mockMvc.perform(member.as(get(Paths.ME)))

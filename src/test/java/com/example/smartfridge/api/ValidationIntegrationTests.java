@@ -1,29 +1,31 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
 class ValidationIntegrationTests extends ApiIntegrationTest {
 
     @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-            "{\"name\":\"Milk\",\"quantity\":-1} | quantity",
-            "{\"name\":\"Milk\",\"quantity\":0} | quantity",
-            "{\"name\":\"Milk\"} | quantity",
-            "{\"name\":\"   \",\"quantity\":1} | name",
-            "{\"quantity\":1} | name",
-            "{\"name\":\"Milk\",\"quantity\":1,\"price\":-0.01} | price",
-            "{\"name\":\"Milk\",\"quantity\":1,\"price\":1.999} | price",
-            "{\"name\":\"Milk\",\"quantity\":1,\"buyingDate\":\"2030-01-10\",\"expirationDate\":\"2030-01-09\"} "
-                    + "| expirationDateValid",
-    })
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "{\"name\":\"Milk\",\"quantity\":-1} | quantity",
+                "{\"name\":\"Milk\",\"quantity\":0} | quantity",
+                "{\"name\":\"Milk\"} | quantity",
+                "{\"name\":\"   \",\"quantity\":1} | name",
+                "{\"quantity\":1} | name",
+                "{\"name\":\"Milk\",\"quantity\":1,\"price\":-0.01} | price",
+                "{\"name\":\"Milk\",\"quantity\":1,\"price\":1.999} | price",
+                "{\"name\":\"Milk\",\"quantity\":1,\"buyingDate\":\"2030-01-10\",\"expirationDate\":\"2030-01-09\"} "
+                        + "| expirationDateValid",
+            })
     void invalidItemIsRejectedWithTheOffendingField(String body, String field) throws Exception {
         Session owner = register("owner");
         createFridge(owner, "Home");
@@ -62,11 +64,13 @@ class ValidationIntegrationTests extends ApiIntegrationTest {
         Session owner = register("owner");
         createFridge(owner, "Home");
 
-        long itemId = readLong(mockMvc.perform(json(owner.as(post(Paths.ITEMS)), """
+        long itemId = readLong(
+                mockMvc.perform(json(owner.as(post(Paths.ITEMS)), """
                         {"name":"   Oat milk  ","quantity":1,"category":" Dairy ","price":0.10}
                         """))
-                .andExpect(status().isCreated())
-                .andReturn(), "$.id");
+                        .andExpect(status().isCreated())
+                        .andReturn(),
+                "$.id");
 
         mockMvc.perform(owner.as(get(Paths.item(itemId))))
                 .andExpect(jsonPath("$.name").value("Oat milk"))
@@ -130,9 +134,9 @@ class ValidationIntegrationTests extends ApiIntegrationTest {
                         [{"groceryItemId":%d,"name":"Eggs","quantity":0}]
                         """.formatted(itemInList)))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(json(owner.as(post(Paths.moveToFridge(listId))), "[]"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(owner.as(get(Paths.ITEMS))).andExpect(jsonPath("$.content.length()").value(0));
+        mockMvc.perform(json(owner.as(post(Paths.moveToFridge(listId))), "[]")).andExpect(status().isBadRequest());
+        mockMvc.perform(owner.as(get(Paths.ITEMS)))
+                .andExpect(jsonPath("$.content.length()").value(0));
 
         mockMvc.perform(json(owner.as(post(Paths.moveToFridge(listId))), TestBodies.moveToFridge(itemInList)))
                 .andExpect(status().isCreated());

@@ -1,5 +1,10 @@
 package com.example.smartfridge.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.example.smartfridge.config.FridgeCommitPropertiesProvider;
 import com.example.smartfridge.dtos.UserLogRecordDto;
 import com.example.smartfridge.entities.*;
@@ -7,17 +12,11 @@ import com.example.smartfridge.enums.AuditAction;
 import com.example.smartfridge.mappers.UserLogMapper;
 import com.example.smartfridge.repositories.UserLogsRepository;
 import com.example.smartfridge.utils.UserUtils;
+import java.time.Clock;
+import java.util.List;
 import org.javers.core.JaversBuilder;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
-
-import java.time.Clock;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class JaversAuditTests {
 
@@ -53,7 +52,8 @@ class JaversAuditTests {
             var commit = javers.commit("alex", entity);
 
             assertEquals(1, commit.getSnapshots().size());
-            assertEquals(entity.getClass().getName(),
+            assertEquals(
+                    entity.getClass().getName(),
                     commit.getSnapshots().getFirst().getGlobalId().getTypeName());
         }
     }
@@ -83,7 +83,12 @@ class JaversAuditTests {
         assertEquals(50, activity.size());
         assertEquals("49", activity.getFirst().getNewValue());
         assertEquals(AuditAction.ITEM_CREATED.name(), activity.getLast().getAction());
-        assertEquals(49, activity.stream().filter(entry -> entry.getField() != null)
-                .map(UserLogRecordDto::getNewValue).distinct().count());
+        assertEquals(
+                49,
+                activity.stream()
+                        .filter(entry -> entry.getField() != null)
+                        .map(UserLogRecordDto::getNewValue)
+                        .distinct()
+                        .count());
     }
 }

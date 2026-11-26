@@ -5,13 +5,6 @@ import com.example.smartfridge.entities.RefreshToken;
 import com.example.smartfridge.entities.User;
 import com.example.smartfridge.exceptions.InvalidRefreshTokenException;
 import com.example.smartfridge.repositories.RefreshTokenRepository;
-import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -20,6 +13,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Refresh tokens are opaque random values. The server stores only their SHA-256 hash, rotates them on every
@@ -59,7 +58,8 @@ public class RefreshTokenService {
      */
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public User consume(String token) {
-        RefreshToken refreshToken = refreshTokenRepository.findByTokenHashForUpdate(hash(token))
+        RefreshToken refreshToken = refreshTokenRepository
+                .findByTokenHashForUpdate(hash(token))
                 .orElseThrow(InvalidRefreshTokenException::new);
         Instant now = clock.instant();
         User user = refreshToken.getUser();
@@ -78,7 +78,8 @@ public class RefreshTokenService {
     /** Logout: ends the session this token belongs to. Unknown tokens are ignored. */
     @Transactional
     public void revoke(String token) {
-        refreshTokenRepository.findByTokenHashForUpdate(hash(token))
+        refreshTokenRepository
+                .findByTokenHashForUpdate(hash(token))
                 .filter(refreshToken -> !refreshToken.isRevoked())
                 .ifPresent(refreshToken -> refreshToken.setRevokedAt(clock.instant()));
     }

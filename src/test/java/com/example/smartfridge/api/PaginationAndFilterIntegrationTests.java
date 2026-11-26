@@ -1,13 +1,13 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PaginationAndFilterIntegrationTests extends ApiIntegrationTest {
 
@@ -62,8 +62,7 @@ class PaginationAndFilterIntegrationTests extends ApiIntegrationTest {
     void sortingByAFieldOutsideTheAllowlistIsRejected(String sort) throws Exception {
         Session owner = ownerWithThreeItems();
 
-        mockMvc.perform(owner.as(get(Paths.ITEMS).param("sort", sort)))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(owner.as(get(Paths.ITEMS).param("sort", sort))).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -89,8 +88,8 @@ class PaginationAndFilterIntegrationTests extends ApiIntegrationTest {
                 .andExpect(jsonPath("$.content[0].name").value("Oat Milk"));
         mockMvc.perform(owner.as(get(Paths.ITEMS).param("expiresBefore", "2030-02-01")))
                 .andExpect(jsonPath("$.totalElements").value(2));
-        mockMvc.perform(owner.as(get(Paths.ITEMS)
-                        .param("expiresAfter", "2030-01-11").param("expiresBefore", "2030-02-28")))
+        mockMvc.perform(owner.as(
+                        get(Paths.ITEMS).param("expiresAfter", "2030-01-11").param("expiresBefore", "2030-02-28")))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].name").value("Cheddar"));
         // LIKE wildcards in the search text are matched literally.
@@ -125,7 +124,8 @@ class PaginationAndFilterIntegrationTests extends ApiIntegrationTest {
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[0].name").value("First"))
                 .andExpect(jsonPath("$.totalElements").value(3));
-        mockMvc.perform(owner.as(get(Paths.groceryItems(firstList)).param("size", "1").param("sort", "name")))
+        mockMvc.perform(owner.as(
+                        get(Paths.groceryItems(firstList)).param("size", "1").param("sort", "name")))
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].name").value("Eggs"))
                 .andExpect(jsonPath("$.totalElements").value(2));

@@ -1,12 +1,11 @@
 package com.example.smartfridge.dtos;
 
+import java.time.Instant;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
-import java.util.Map;
 
 @AllArgsConstructor
 @NoArgsConstructor

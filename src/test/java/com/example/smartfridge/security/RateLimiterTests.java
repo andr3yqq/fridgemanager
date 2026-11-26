@@ -1,16 +1,15 @@
 package com.example.smartfridge.security;
 
-import com.example.smartfridge.config.SecurityProperties;
-import com.example.smartfridge.exceptions.RateLimitExceededException;
-import org.junit.jupiter.api.Test;
-import org.springframework.util.unit.DataSize;
-
-import java.time.Duration;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.example.smartfridge.config.SecurityProperties;
+import com.example.smartfridge.exceptions.RateLimitExceededException;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.util.unit.DataSize;
 
 class RateLimiterTests {
 

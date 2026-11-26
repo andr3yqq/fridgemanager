@@ -11,18 +11,17 @@ import com.example.smartfridge.mappers.UserMapper;
 import com.example.smartfridge.repositories.UserRepository;
 import com.example.smartfridge.security.JwtProvider;
 import com.example.smartfridge.security.RateLimiter;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -48,7 +47,10 @@ public class AuthService {
                     new UsernamePasswordAuthenticationToken(request.username(), request.password()));
         } catch (AuthenticationException e) {
             // The reason stays in the log; the client only ever learns "invalid username or password".
-            LOGGER.warn("Login failed: username={}, reason={}", request.username(), e.getClass().getSimpleName());
+            LOGGER.warn(
+                    "Login failed: username={}, reason={}",
+                    request.username(),
+                    e.getClass().getSimpleName());
             throw e;
         }
         User user = (User) auth.getPrincipal();
@@ -67,11 +69,8 @@ public class AuthService {
             throw new UserAlreadyExistsException("Email is already taken.");
         }
 
-        User user = User.builder()
-                .username(username)
-                .email(email)
-                .role(Role.USER)
-                .build();
+        User user =
+                User.builder().username(username).email(email).role(Role.USER).build();
         user.setPassword(passwordEncoder.encode(request.password()));
         userRepository.saveAndFlush(user);
         LOGGER.info("User registered: userId={}", user.getId());

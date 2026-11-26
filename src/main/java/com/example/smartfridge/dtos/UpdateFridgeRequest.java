@@ -11,7 +11,8 @@ import jakarta.validation.constraints.Size;
  * @param version the version of the fridge the client last read
  */
 public record UpdateFridgeRequest(
-        @Size(max = FieldLimits.NAME) @Pattern(regexp = ".*\\S.*", message = "must not be blank") String name,
+        @Size(max = FieldLimits.NAME) @Pattern(regexp = ".*\\S.*", message = "must not be blank")
+        String name,
+
         @ValidTimeZone String timeZone,
-        @NotNull Long version) {
-}
+        @NotNull Long version) {}

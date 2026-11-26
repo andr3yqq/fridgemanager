@@ -2,7 +2,6 @@ package com.example.smartfridge.validation;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.time.ZoneId;
 
 public class TimeZoneValidator implements ConstraintValidator<ValidTimeZone, String> {

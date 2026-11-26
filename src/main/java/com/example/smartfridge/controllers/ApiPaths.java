@@ -10,6 +10,5 @@ public final class ApiPaths {
     public static final String INVITES = V1 + "/invites";
     public static final String GROCERY_LISTS = V1 + "/grocery-lists";
 
-    private ApiPaths() {
-    }
+    private ApiPaths() {}
 }

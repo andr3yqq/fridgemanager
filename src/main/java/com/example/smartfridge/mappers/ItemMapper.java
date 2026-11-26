@@ -2,11 +2,10 @@ package com.example.smartfridge.mappers;
 
 import com.example.smartfridge.dtos.ItemRecordDto;
 import com.example.smartfridge.entities.ItemRecord;
+import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
-
-import java.util.List;
 
 @Mapper(componentModel = "spring", uses = StringTrimmer.class)
 public interface ItemMapper {

@@ -21,6 +21,12 @@ import com.example.smartfridge.repositories.ItemSpecifications;
 import com.example.smartfridge.repositories.UserRepository;
 import com.example.smartfridge.utils.DetailsKeys;
 import com.example.smartfridge.utils.UserUtils;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.javers.core.Javers;
 import org.javers.core.commit.CommitMetadata;
@@ -33,13 +39,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -97,7 +96,6 @@ public class FridgeService {
         itemRecord.setFridge(fridge);
         ItemRecord saved = itemRepository.save(itemRecord);
         return toDto(saved, fridge);
-
     }
 
     @Transactional
@@ -115,17 +113,20 @@ public class FridgeService {
     @Transactional(readOnly = true)
     public List<ItemChangeDto> getItemHistory(Long id, int offset, int limit) {
         getItemRecordById(id);
-        return javers.findChanges(QueryBuilder.byInstanceId(id, ItemRecord.class)
+        return javers
+                .findChanges(QueryBuilder.byInstanceId(id, ItemRecord.class)
                         .skip(Math.max(0, offset))
                         .limit(Math.clamp(limit, 1, 100))
-                        .build()).stream()
+                        .build())
+                .stream()
                 .filter(ValueChange.class::isInstance)
                 .map(ValueChange.class::cast)
                 .map(change -> {
                     Optional<CommitMetadata> metadata = change.getCommitMetadata();
                     return new ItemChangeDto(
                             metadata.map(CommitMetadata::getAuthor).orElse("unknown"),
-                            metadata.map(commit -> commit.getCommitDateInstant().toString()).orElse(""),
+                            metadata.map(commit -> commit.getCommitDateInstant().toString())
+                                    .orElse(""),
                             change.getPropertyName(),
                             Objects.toString(change.getLeft(), null),
                             Objects.toString(change.getRight(), null));
@@ -151,8 +152,8 @@ public class FridgeService {
         ItemRecord itemRecord = lockItemInCurrentFridge(id);
         int remaining = itemRecord.getQuantity() - amount;
         if (remaining < 0) {
-            throw new InsufficientQuantityException("Cannot consume " + amount + ": only "
-                    + itemRecord.getQuantity() + " in stock");
+            throw new InsufficientQuantityException(
+                    "Cannot consume " + amount + ": only " + itemRecord.getQuantity() + " in stock");
         }
         if (remaining == 0) {
             itemRepository.delete(itemRecord);
@@ -169,8 +170,7 @@ public class FridgeService {
         ItemRecord itemRecord = lockItemInCurrentFridge(id);
         long restocked = (long) itemRecord.getQuantity() + amount;
         if (restocked > FieldLimits.MAX_QUANTITY) {
-            throw new FieldValidationException("amount",
-                    "quantity cannot exceed " + FieldLimits.MAX_QUANTITY);
+            throw new FieldValidationException("amount", "quantity cannot exceed " + FieldLimits.MAX_QUANTITY);
         }
         itemRecord.setQuantity((int) restocked);
         ItemRecord saved = itemRepository.save(itemRecord);
@@ -180,8 +180,8 @@ public class FridgeService {
 
     private ItemRecord lockItemInCurrentFridge(Long itemId) {
         Long fridgeId = userUtils.getCurrentUserFridge().getId();
-        ItemRecord itemRecord = itemRepository.findByIdForUpdate(itemId)
-                .orElseThrow(() -> new ItemNotFoundException("Item not found"));
+        ItemRecord itemRecord =
+                itemRepository.findByIdForUpdate(itemId).orElseThrow(() -> new ItemNotFoundException("Item not found"));
         if (!fridgeId.equals(itemRecord.getFridge().getId())) {
             throw new ItemNotFoundException("Item not found");
         }
@@ -217,7 +217,10 @@ public class FridgeService {
         }
         Fridge fridge = new Fridge();
         fridge.setName(fridgeName.strip());
-        fridge.setTimeZone(timeZone != null ? timeZone : appProperties.fridge().defaultTimeZone().getId());
+        fridge.setTimeZone(
+                timeZone != null
+                        ? timeZone
+                        : appProperties.fridge().defaultTimeZone().getId());
         fridge.setOwner(user);
         fridgeRepository.save(fridge);
         user.setFridge(fridge);
@@ -242,8 +245,14 @@ public class FridgeService {
             fridge.setTimeZone(request.timeZone());
         }
         Fridge saved = fridgeRepository.saveAndFlush(fridge);
-        fridgeActivityService.recordUserLog(user, AuditAction.FRIDGE_UPDATED, AuditEntityType.FRIDGE, fridge,
-                fridge.getId(), fridge.getName(), Map.of());
+        fridgeActivityService.recordUserLog(
+                user,
+                AuditAction.FRIDGE_UPDATED,
+                AuditEntityType.FRIDGE,
+                fridge,
+                fridge.getId(),
+                fridge.getName(),
+                Map.of());
         LOGGER.info("Fridge settings changed: fridgeId={}, userId={}", fridge.getId(), user.getId());
         return fridgeMapper.toFridgeDto(saved);
     }
@@ -263,14 +272,18 @@ public class FridgeService {
         // Items, grocery lists and the activity log go with the fridge through cascades; the change history
         // kept by JaVers lives in its own tables and has to be removed explicitly.
         auditHistoryCleaner.deleteHistoryOfFridge(fridge.getId());
-        LOGGER.info("Fridge deleted: fridgeId={}, ownerId={}, membersRemoved={}", fridge.getId(), user.getId(),
+        LOGGER.info(
+                "Fridge deleted: fridgeId={}, ownerId={}, membersRemoved={}",
+                fridge.getId(),
+                user.getId(),
                 members.size());
     }
 
     @Transactional
     public FridgeInvitesDto inviteUser(String username) {
         User currentUser = userUtils.getUserFromAuthentication();
-        User invitedUser = userRepository.findUserByUsername(username)
+        User invitedUser = userRepository
+                .findUserByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         if (Objects.equals(currentUser.getId(), invitedUser.getId())) {
             throw new InviteConflictException("User cannot invite themselves");
@@ -286,8 +299,8 @@ public class FridgeService {
             throw new UserAlreadyHasFridgeException("User already has a fridge");
         }
         Instant now = clock.instant();
-        Optional<FridgeInvites> pending = fridgeInvitesRepository
-                .findByFridgeAndInvitedUserAndStatus(fridge, invitedUser, FridgeInviteStatus.INVITED);
+        Optional<FridgeInvites> pending = fridgeInvitesRepository.findByFridgeAndInvitedUserAndStatus(
+                fridge, invitedUser, FridgeInviteStatus.INVITED);
         if (pending.isPresent()) {
             if (!pending.get().isExpiredAt(now)) {
                 throw new InviteConflictException("User already has an invite");
@@ -304,10 +317,18 @@ public class FridgeService {
         invite.setCreatedAt(now);
         invite.setExpiresAt(now.plus(appProperties.invites().ttl()));
         fridgeInvitesRepository.save(invite);
-        fridgeActivityService.recordUserLog(currentUser, AuditAction.USER_INVITED, AuditEntityType.USER, invitedUser.getId(),
-                invitedUser.getUsername(), Map.of(DetailsKeys.INVITED_BY, currentUser.getUsername()));
-        LOGGER.info("Member invited: fridgeId={}, invitedBy={}, invitedUserId={}", fridge.getId(),
-                currentUser.getId(), invitedUser.getId());
+        fridgeActivityService.recordUserLog(
+                currentUser,
+                AuditAction.USER_INVITED,
+                AuditEntityType.USER,
+                invitedUser.getId(),
+                invitedUser.getUsername(),
+                Map.of(DetailsKeys.INVITED_BY, currentUser.getUsername()));
+        LOGGER.info(
+                "Member invited: fridgeId={}, invitedBy={}, invitedUserId={}",
+                fridge.getId(),
+                currentUser.getId(),
+                invitedUser.getId());
         return fridgeInvitesMapper.toDto(invite);
     }
 
@@ -315,10 +336,14 @@ public class FridgeService {
     public Page<InvitesResponseDto> getInvitesForUser(Pageable pageable) {
         SortAllowlist.require(pageable, SortAllowlist.INVITES);
         User currentUser = userUtils.getUserFromAuthentication();
-        return fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
+        return fridgeInvitesRepository
+                .findAllByInvitedUserAndStatusAndExpiresAtAfter(
                         currentUser, FridgeInviteStatus.INVITED, clock.instant(), pageable)
-                .map(invite -> new InvitesResponseDto(invite.getId(), invite.getUser().getUsername(),
-                        invite.getFridge().getName(), invite.getExpiresAt()));
+                .map(invite -> new InvitesResponseDto(
+                        invite.getId(),
+                        invite.getUser().getUsername(),
+                        invite.getFridge().getName(),
+                        invite.getExpiresAt()));
     }
 
     @Transactional
@@ -330,8 +355,8 @@ public class FridgeService {
         }
         user.setFridge(null);
         userRepository.save(user);
-        fridgeActivityService.recordUserLog(user, AuditAction.USER_LEFT, AuditEntityType.USER, fridge, user.getId(),
-                user.getUsername(), Map.of());
+        fridgeActivityService.recordUserLog(
+                user, AuditAction.USER_LEFT, AuditEntityType.USER, fridge, user.getId(), user.getUsername(), Map.of());
         LOGGER.info("Member left: fridgeId={}, userId={}", fridge.getId(), user.getId());
         return userMapper.toUserDto(user);
     }
@@ -339,7 +364,9 @@ public class FridgeService {
     @Transactional
     public UserDto joinFridge(Long inviteId) {
         User user = userUtils.getUserFromAuthentication();
-        FridgeInvites invite = fridgeInvitesRepository.findById(inviteId).orElseThrow(() -> new InviteNotOwnedException("Invite not found"));
+        FridgeInvites invite = fridgeInvitesRepository
+                .findById(inviteId)
+                .orElseThrow(() -> new InviteNotOwnedException("Invite not found"));
         if (!user.getId().equals(invite.getInvitedUser().getId())) {
             throw new InviteNotOwnedException("Invite not found");
         }
@@ -349,26 +376,32 @@ public class FridgeService {
         if (!invite.getStatus().equals(FridgeInviteStatus.INVITED) || invite.isExpiredAt(clock.instant())) {
             throw new InviteAlreadyProcessedException("Invite is no longer valid");
         }
-        Fridge newFridge = fridgeRepository.findById(invite.getFridge().getId())
+        Fridge newFridge = fridgeRepository
+                .findById(invite.getFridge().getId())
                 .orElseThrow(() -> new FridgeNotFoundException("Fridge not found"));
         user.setFridge(newFridge);
         invite.setStatus(FridgeInviteStatus.ACCEPTED);
         fridgeInvitesRepository.save(invite);
         userRepository.save(user);
-        fridgeActivityService.recordUserLog(user, AuditAction.USER_JOINED, AuditEntityType.USER, user.getId(),
-                user.getUsername(), Map.of(DetailsKeys.INVITED_BY, invite.getUser().getUsername()));
-        LOGGER.info("Member joined: fridgeId={}, userId={}, inviteId={}", newFridge.getId(), user.getId(),
-                invite.getId());
+        fridgeActivityService.recordUserLog(
+                user,
+                AuditAction.USER_JOINED,
+                AuditEntityType.USER,
+                user.getId(),
+                user.getUsername(),
+                Map.of(DetailsKeys.INVITED_BY, invite.getUser().getUsername()));
+        LOGGER.info(
+                "Member joined: fridgeId={}, userId={}, inviteId={}", newFridge.getId(), user.getId(), invite.getId());
         return userMapper.toUserDto(user);
     }
 
     public ItemRecord getItemRecordById(Long itemId) {
         Long fridgeId = userUtils.getCurrentUserFridge().getId();
-        ItemRecord itemRecord = itemRepository.findById(itemId).orElseThrow(() -> new ItemNotFoundException("Item not found"));
+        ItemRecord itemRecord =
+                itemRepository.findById(itemId).orElseThrow(() -> new ItemNotFoundException("Item not found"));
         if (!fridgeId.equals(itemRecord.getFridge().getId())) {
             throw new ItemNotFoundException("Item not found");
         }
         return itemRecord;
     }
-
 }

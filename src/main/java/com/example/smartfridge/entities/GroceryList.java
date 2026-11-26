@@ -2,13 +2,12 @@ package com.example.smartfridge.entities;
 
 import com.example.smartfridge.dtos.FieldLimits;
 import jakarta.persistence.*;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.javers.core.metamodel.annotation.DiffIgnore;
-
-import java.util.List;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -20,16 +19,14 @@ public class GroceryList extends AuditedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;
+
     @Column(nullable = false, length = FieldLimits.NAME)
     private String name;
+
     @Column(length = FieldLimits.DESCRIPTION)
     private String description;
 
-    @OneToMany(
-            mappedBy = "groceryList",
-            cascade = CascadeType.REMOVE,
-            orphanRemoval = true
-    )
+    @OneToMany(mappedBy = "groceryList", cascade = CascadeType.REMOVE, orphanRemoval = true)
     @DiffIgnore
     private List<GroceryItem> items;
 
@@ -37,9 +34,9 @@ public class GroceryList extends AuditedEntity {
     @JoinColumn(name = "fridge_id", nullable = false)
     @DiffIgnore
     private Fridge fridge;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     @DiffIgnore
     private User user;
-
 }

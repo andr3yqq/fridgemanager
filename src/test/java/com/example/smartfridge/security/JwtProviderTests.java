@@ -1,14 +1,14 @@
 package com.example.smartfridge.security;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import com.example.smartfridge.config.SecurityProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.IncorrectClaimException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.security.SignatureException;
-import org.junit.jupiter.api.Test;
-import org.springframework.util.unit.DataSize;
-
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -16,9 +16,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Test;
+import org.springframework.util.unit.DataSize;
 
 class JwtProviderTests {
 
@@ -78,7 +77,8 @@ class JwtProviderTests {
         String secret = randomSecret();
         String token = provider(secret, "some-other-service", NOW).generateToken("alice", 0);
 
-        assertThrows(IncorrectClaimException.class,
+        assertThrows(
+                IncorrectClaimException.class,
                 () -> provider(secret, "smartfridge", NOW).parseClaims(token));
     }
 
@@ -86,7 +86,8 @@ class JwtProviderTests {
     void tokenSignedWithAnotherKeyIsRejected() {
         String token = provider(randomSecret(), "smartfridge", NOW).generateToken("alice", 0);
 
-        assertThrows(SignatureException.class,
+        assertThrows(
+                SignatureException.class,
                 () -> provider(randomSecret(), "smartfridge", NOW).parseClaims(token));
     }
 
@@ -95,19 +96,20 @@ class JwtProviderTests {
         JwtProvider provider = provider(randomSecret(), "smartfridge", NOW);
         String token = provider.generateToken("alice", 0);
         String[] parts = token.split("\\.");
-        String forgedPayload = Base64.getUrlEncoder().withoutPadding().encodeToString(
-                "{\"sub\":\"admin\",\"iss\":\"smartfridge\",\"ver\":0,\"exp\":99999999999}".getBytes());
+        String forgedPayload = Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString("{\"sub\":\"admin\",\"iss\":\"smartfridge\",\"ver\":0,\"exp\":99999999999}".getBytes());
 
-        assertThrows(JwtException.class,
-                () -> provider.parseClaims(parts[0] + "." + forgedPayload + "." + parts[2]));
+        assertThrows(JwtException.class, () -> provider.parseClaims(parts[0] + "." + forgedPayload + "." + parts[2]));
     }
 
     @Test
     void unsignedTokenIsRejected() {
         JwtProvider provider = provider(randomSecret(), "smartfridge", NOW);
         String header = Base64.getUrlEncoder().withoutPadding().encodeToString("{\"alg\":\"none\"}".getBytes());
-        String payload = Base64.getUrlEncoder().withoutPadding().encodeToString(
-                "{\"sub\":\"alice\",\"iss\":\"smartfridge\",\"ver\":0}".getBytes());
+        String payload = Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString("{\"sub\":\"alice\",\"iss\":\"smartfridge\",\"ver\":0}".getBytes());
 
         assertThrows(JwtException.class, () -> provider.parseClaims(header + "." + payload + "."));
     }

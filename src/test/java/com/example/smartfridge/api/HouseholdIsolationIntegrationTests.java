@@ -1,27 +1,25 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.DynamicTest;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestFactory;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.DynamicTest.dynamicTest;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Household isolation: a user of household 2 (or of no household) gets 404 on every endpoint that addresses
@@ -54,18 +52,19 @@ class HouseholdIsolationIntegrationTests extends ApiIntegrationTest {
         attacks.put("delete item", () -> delete(Paths.item(itemId)));
         attacks.put("read grocery list", () -> get(Paths.groceryList(listId)));
         attacks.put("read grocery list history", () -> get(Paths.groceryListHistory(listId)));
-        attacks.put("update grocery list",
-                () -> json(put(Paths.groceryList(listId)), TestBodies.groceryList("hacked")));
+        attacks.put(
+                "update grocery list", () -> json(put(Paths.groceryList(listId)), TestBodies.groceryList("hacked")));
         attacks.put("delete grocery list", () -> delete(Paths.groceryList(listId)));
         attacks.put("read grocery items", () -> get(Paths.groceryItems(listId)));
-        attacks.put("add grocery item",
-                () -> json(post(Paths.groceryItems(listId)), TestBodies.groceryItem("hacked")));
+        attacks.put("add grocery item", () -> json(post(Paths.groceryItems(listId)), TestBodies.groceryItem("hacked")));
         attacks.put("read grocery item history", () -> get(Paths.groceryItemHistory(listId, groceryItemId)));
-        attacks.put("update grocery item",
+        attacks.put(
+                "update grocery item",
                 () -> json(put(Paths.groceryItem(listId, groceryItemId)), TestBodies.groceryItem("hacked")));
         attacks.put("mark grocery item purchased", () -> Paths.purchase(listId, groceryItemId, true));
         attacks.put("delete grocery item", () -> delete(Paths.groceryItem(listId, groceryItemId)));
-        attacks.put("move purchased items to fridge",
+        attacks.put(
+                "move purchased items to fridge",
                 () -> json(post(Paths.moveToFridge(listId)), TestBodies.moveToFridge(groceryItemId)));
         attacks.put("accept someone else's invite", () -> Paths.acceptInvite(inviteId));
 
@@ -73,8 +72,9 @@ class HouseholdIsolationIntegrationTests extends ApiIntegrationTest {
         Map<String, Session> intruders = new LinkedHashMap<>();
         intruders.put("member of another household", otherHousehold);
         intruders.put("user without a household", noHousehold);
-        intruders.forEach((who, intruder) -> attacks.forEach((what, request) ->
-                tests.add(dynamicTest(who + ": " + what, () -> mockMvc.perform(intruder.as(request.get()))
+        intruders.forEach((who, intruder) -> attacks.forEach((what, request) -> tests.add(dynamicTest(
+                who + ": " + what,
+                () -> mockMvc.perform(intruder.as(request.get()))
                         .andExpect(status().isNotFound())
                         .andExpect(content().string(not(containsString(SECRET_ITEM))))
                         .andExpect(content().string(not(containsString(SECRET_LIST))))
@@ -99,8 +99,10 @@ class HouseholdIsolationIntegrationTests extends ApiIntegrationTest {
                     .andExpect(jsonPath("$.name").value(SECRET_LIST));
             mockMvc.perform(owner.as(get(Paths.groceryItems(listId))))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$..[?(@.id == %d)].name".formatted(groceryItemId)).value(SECRET_GROCERY))
-                    .andExpect(jsonPath("$..[?(@.id == %d)].purchased".formatted(groceryItemId)).value(false));
+                    .andExpect(jsonPath("$..[?(@.id == %d)].name".formatted(groceryItemId))
+                            .value(SECRET_GROCERY))
+                    .andExpect(jsonPath("$..[?(@.id == %d)].purchased".formatted(groceryItemId))
+                            .value(false));
             mockMvc.perform(owner.as(get(Paths.ITEMS)))
                     .andExpect(jsonPath("$.content.length()").value(1));
         }));

@@ -5,8 +5,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 final class VersionCheck {
 
-    private VersionCheck() {
-    }
+    private VersionCheck() {}
 
     /**
      * Rejects an update that was prepared from an older copy of the entity than the one now stored.

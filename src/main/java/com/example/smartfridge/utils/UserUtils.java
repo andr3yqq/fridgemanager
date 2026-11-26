@@ -20,7 +20,8 @@ public class UserUtils {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String username = authentication.getName();
 
-        return userRepository.findUserByUsername(username)
+        return userRepository
+                .findUserByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
@@ -32,5 +33,4 @@ public class UserUtils {
         }
         return fridge;
     }
-
 }

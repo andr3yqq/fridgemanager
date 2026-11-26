@@ -1,11 +1,11 @@
 package com.example.smartfridge.api;
 
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Routes used by the integration tests, kept in one place so a route change is a one-line edit. */
 final class Paths {
@@ -65,12 +65,14 @@ final class Paths {
     }
 
     static MockHttpServletRequestBuilder purchase(long listId, long itemId, boolean purchased) {
-        return patch(groceryItem(listId, itemId)).contentType(MediaType.APPLICATION_JSON)
+        return patch(groceryItem(listId, itemId))
+                .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"purchased\":" + purchased + "}");
     }
 
     static MockHttpServletRequestBuilder invite(String username) {
-        return post(FRIDGE_INVITES).contentType(MediaType.APPLICATION_JSON)
+        return post(FRIDGE_INVITES)
+                .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"" + username + "\"}");
     }
 
@@ -82,6 +84,5 @@ final class Paths {
         return delete(FRIDGE + "/members/me");
     }
 
-    private Paths() {
-    }
+    private Paths() {}
 }

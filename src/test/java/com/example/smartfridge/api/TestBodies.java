@@ -39,6 +39,5 @@ final class TestBodies {
                 """.formatted(groceryItemId);
     }
 
-    private TestBodies() {
-    }
+    private TestBodies() {}
 }

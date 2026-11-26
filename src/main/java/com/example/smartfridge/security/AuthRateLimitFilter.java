@@ -6,6 +6,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,17 +18,14 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
-import java.util.Set;
-
 /** Limits how often one client address may call the credential endpoints. */
 @Component
 @RequiredArgsConstructor
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthRateLimitFilter.class);
-    private static final Set<String> LIMITED_PATHS = Set.of(
-            ApiPaths.AUTH + "/login", ApiPaths.AUTH + "/register", ApiPaths.AUTH + "/refresh");
+    private static final Set<String> LIMITED_PATHS =
+            Set.of(ApiPaths.AUTH + "/login", ApiPaths.AUTH + "/register", ApiPaths.AUTH + "/refresh");
 
     private final RateLimiter rateLimiter;
 
@@ -45,8 +44,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         try {
             rateLimiter.check(request.getRemoteAddr() + " " + request.getRequestURI());
         } catch (RateLimitExceededException e) {
-            LOGGER.warn("Rate limit exceeded: path={}, remoteAddr={}", request.getRequestURI(),
-                    request.getRemoteAddr());
+            LOGGER.warn(
+                    "Rate limit exceeded: path={}, remoteAddr={}", request.getRequestURI(), request.getRemoteAddr());
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()));
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

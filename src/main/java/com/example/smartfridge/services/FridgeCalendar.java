@@ -3,12 +3,11 @@ package com.example.smartfridge.services;
 import com.example.smartfridge.config.AppProperties;
 import com.example.smartfridge.entities.Fridge;
 import com.example.smartfridge.enums.ExpiryStatus;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 /**
  * Date logic of a fridge. "Today" is the calendar date in the fridge's own time zone (chosen by its owner),

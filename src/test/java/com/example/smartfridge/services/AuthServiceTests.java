@@ -1,5 +1,11 @@
 package com.example.smartfridge.services;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
 import com.example.smartfridge.dtos.AuthResponseDto;
 import com.example.smartfridge.dtos.LoginRequestDto;
 import com.example.smartfridge.dtos.RegisterRequestDto;
@@ -22,12 +28,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTests {
 
@@ -46,7 +46,7 @@ class AuthServiceTests {
     @Mock
     private AuthenticationManager authenticationManager;
 
-        @Mock
+    @Mock
     private Authentication authentication;
 
     @Mock
@@ -67,7 +67,7 @@ class AuthServiceTests {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(user);
-                when(jwtProvider.generateToken("testuser", 0)).thenReturn("jwt-token");
+        when(jwtProvider.generateToken("testuser", 0)).thenReturn("jwt-token");
         when(jwtProvider.accessTokenTtlSeconds()).thenReturn(900L);
         when(refreshTokenService.issue(user)).thenReturn("refresh-token");
         when(userMapper.toAuthResponseDto(user, "jwt-token")).thenReturn(expectedResponse);
@@ -94,22 +94,16 @@ class AuthServiceTests {
 
     @Test
     void registerNormalizesInputEncodesPasswordAndReturnsResponse() {
-        RegisterRequestDto request = new RegisterRequestDto(
-                "  testuser  ",
-                "  TEST@EXAMPLE.COM  ",
-                "testpassword"
-        );
+        RegisterRequestDto request = new RegisterRequestDto("  testuser  ", "  TEST@EXAMPLE.COM  ", "testpassword");
         AuthResponseDto expectedResponse = new AuthResponseDto();
 
         when(userRepository.existsByUsername("testuser")).thenReturn(false);
         when(userRepository.existsByEmail("test@example.com")).thenReturn(false);
         when(passwordEncoder.encode("testpassword")).thenReturn("encoded-password");
-        when(userRepository.saveAndFlush(any(User.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-                when(jwtProvider.generateToken("testuser", 0)).thenReturn("jwt-token");
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(jwtProvider.generateToken("testuser", 0)).thenReturn("jwt-token");
         when(refreshTokenService.issue(any(User.class))).thenReturn("refresh-token");
-        when(userMapper.toAuthResponseDto(any(User.class), eq("jwt-token")))
-                .thenReturn(expectedResponse);
+        when(userMapper.toAuthResponseDto(any(User.class), eq("jwt-token"))).thenReturn(expectedResponse);
 
         AuthResponseDto actualResponse = authService.register(request);
 
@@ -130,11 +124,7 @@ class AuthServiceTests {
 
     @Test
     void registerRejectsDuplicateUsername() {
-        RegisterRequestDto request = new RegisterRequestDto(
-                "testuser",
-                "test@example.com",
-                "testpassword"
-        );
+        RegisterRequestDto request = new RegisterRequestDto("testuser", "test@example.com", "testpassword");
 
         when(userRepository.existsByUsername("testuser")).thenReturn(true);
 
@@ -146,11 +136,7 @@ class AuthServiceTests {
 
     @Test
     void registerRejectsDuplicateEmail() {
-        RegisterRequestDto request = new RegisterRequestDto(
-                "testuser",
-                "test@example.com",
-                "testpassword"
-        );
+        RegisterRequestDto request = new RegisterRequestDto("testuser", "test@example.com", "testpassword");
 
         when(userRepository.existsByUsername("testuser")).thenReturn(false);
         when(userRepository.existsByEmail("test@example.com")).thenReturn(true);

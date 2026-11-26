@@ -7,6 +7,6 @@ import jakarta.validation.constraints.Size;
 /**
  * @param timeZone optional IANA time zone of the household; the configured default is used when omitted
  */
-public record CreateFridgeRequest(@NotBlank @Size(max = FieldLimits.NAME) String name,
-                                  @ValidTimeZone String timeZone) {
-}
+public record CreateFridgeRequest(
+        @NotBlank @Size(max = FieldLimits.NAME) String name,
+        @ValidTimeZone String timeZone) {}

@@ -11,7 +11,5 @@ import org.springframework.test.context.ActiveProfiles;
 class SmartfridgeApplicationTests {
 
     @Test
-    void contextLoads() {
-    }
-
+    void contextLoads() {}
 }

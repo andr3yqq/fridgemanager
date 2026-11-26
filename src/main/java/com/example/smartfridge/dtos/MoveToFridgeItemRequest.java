@@ -7,7 +7,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -22,6 +21,8 @@ public record MoveToFridgeItemRequest(
         @Size(max = FieldLimits.DESCRIPTION) String description,
         @NotNull @Positive @Max(FieldLimits.MAX_QUANTITY) Integer quantity,
         @Size(max = FieldLimits.CATEGORY) String category,
-        @DecimalMin("0.00") @Digits(integer = 8, fraction = 2) BigDecimal price,
-        LocalDate expirationDate) {
-}
+
+        @DecimalMin("0.00") @Digits(integer = 8, fraction = 2)
+        BigDecimal price,
+
+        LocalDate expirationDate) {}

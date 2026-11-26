@@ -1,5 +1,9 @@
 package com.example.smartfridge.services;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.example.smartfridge.dtos.ChangePasswordRequestDto;
 import com.example.smartfridge.dtos.UserResponseDto;
 import com.example.smartfridge.entities.User;
@@ -14,10 +18,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AccountServiceTests {
@@ -43,13 +43,7 @@ class AccountServiceTests {
     @Test
     void getCurrentUserReturnsMappedAuthenticatedUser() {
         User user = user();
-        UserResponseDto expectedResponse = new UserResponseDto(
-                1L,
-                "testuser",
-                "test@example.com",
-                "USER",
-                null
-        );
+        UserResponseDto expectedResponse = new UserResponseDto(1L, "testuser", "test@example.com", "USER", null);
 
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
         when(userMapper.toUserResponseDto(user)).thenReturn(expectedResponse);
@@ -64,16 +58,11 @@ class AccountServiceTests {
     @Test
     void changePasswordUpdatesEncodedPasswordForValidOldPassword() {
         User user = user();
-        ChangePasswordRequestDto request = new ChangePasswordRequestDto(
-                "old-password",
-                "new-password"
-        );
+        ChangePasswordRequestDto request = new ChangePasswordRequestDto("old-password", "new-password");
 
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
-        when(passwordEncoder.matches("old-password", "encoded-old-password"))
-                .thenReturn(true);
-        when(passwordEncoder.encode("new-password"))
-                .thenReturn("encoded-new-password");
+        when(passwordEncoder.matches("old-password", "encoded-old-password")).thenReturn(true);
+        when(passwordEncoder.encode("new-password")).thenReturn("encoded-new-password");
 
         accountService.changePassword(request);
 
@@ -88,19 +77,12 @@ class AccountServiceTests {
     @Test
     void changePasswordRejectsIncorrectOldPassword() {
         User user = user();
-        ChangePasswordRequestDto request = new ChangePasswordRequestDto(
-                "wrong-password",
-                "new-password"
-        );
+        ChangePasswordRequestDto request = new ChangePasswordRequestDto("wrong-password", "new-password");
 
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
-        when(passwordEncoder.matches("wrong-password", "encoded-old-password"))
-                .thenReturn(false);
+        when(passwordEncoder.matches("wrong-password", "encoded-old-password")).thenReturn(false);
 
-        assertThrows(
-                InvalidOldPasswordException.class,
-                () -> accountService.changePassword(request)
-        );
+        assertThrows(InvalidOldPasswordException.class, () -> accountService.changePassword(request));
 
         verify(passwordEncoder, never()).encode(any(String.class));
         verify(userRepository, never()).save(any(User.class));
@@ -110,17 +92,11 @@ class AccountServiceTests {
     @Test
     void changePasswordRejectsReusingOldPassword() {
         User user = user();
-        ChangePasswordRequestDto request = new ChangePasswordRequestDto(
-                "same-password",
-                "same-password"
-        );
+        ChangePasswordRequestDto request = new ChangePasswordRequestDto("same-password", "same-password");
 
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
 
-        assertThrows(
-                PasswordReuseException.class,
-                () -> accountService.changePassword(request)
-        );
+        assertThrows(PasswordReuseException.class, () -> accountService.changePassword(request));
 
         verify(passwordEncoder, never()).matches(any(String.class), any(String.class));
         verify(passwordEncoder, never()).encode(any(String.class));

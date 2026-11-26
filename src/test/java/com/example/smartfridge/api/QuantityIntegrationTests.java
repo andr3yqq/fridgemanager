@@ -1,6 +1,11 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,13 +14,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.junit.jupiter.api.Test;
 
 class QuantityIntegrationTests extends ApiIntegrationTest {
 
@@ -32,7 +31,8 @@ class QuantityIntegrationTests extends ApiIntegrationTest {
         mockMvc.perform(json(owner.as(post(Paths.consume(itemId))), amount(2)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.quantity").value(3));
-        mockMvc.perform(owner.as(get(Paths.item(itemId)))).andExpect(jsonPath("$.quantity").value(3));
+        mockMvc.perform(owner.as(get(Paths.item(itemId))))
+                .andExpect(jsonPath("$.quantity").value(3));
     }
 
     @Test
@@ -41,13 +41,14 @@ class QuantityIntegrationTests extends ApiIntegrationTest {
         createFridge(owner, "Home");
         long itemId = addItem(owner, "Yoghurt", 2);
 
-        mockMvc.perform(json(owner.as(post(Paths.consume(itemId))), amount(2)))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(json(owner.as(post(Paths.consume(itemId))), amount(2))).andExpect(status().isNoContent());
 
         mockMvc.perform(owner.as(get(Paths.item(itemId)))).andExpect(status().isNotFound());
-        mockMvc.perform(owner.as(get(Paths.ITEMS))).andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(owner.as(get(Paths.ITEMS)))
+                .andExpect(jsonPath("$.totalElements").value(0));
         mockMvc.perform(owner.as(get(Paths.ACTIVITY)))
-                .andExpect(jsonPath("$.content[?(@.action == 'ITEM_DELETED')].entityId").value((int) itemId));
+                .andExpect(jsonPath("$.content[?(@.action == 'ITEM_DELETED')].entityId")
+                        .value((int) itemId));
     }
 
     @Test
@@ -59,7 +60,8 @@ class QuantityIntegrationTests extends ApiIntegrationTest {
         mockMvc.perform(json(owner.as(post(Paths.consume(itemId))), amount(3)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(containsString("only 2 in stock")));
-        mockMvc.perform(owner.as(get(Paths.item(itemId)))).andExpect(jsonPath("$.quantity").value(2));
+        mockMvc.perform(owner.as(get(Paths.item(itemId))))
+                .andExpect(jsonPath("$.quantity").value(2));
     }
 
     @Test
@@ -72,10 +74,10 @@ class QuantityIntegrationTests extends ApiIntegrationTest {
             mockMvc.perform(json(owner.as(post(Paths.consume(itemId))), body))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errors.amount").exists());
-            mockMvc.perform(json(owner.as(post(Paths.restock(itemId))), body))
-                    .andExpect(status().isBadRequest());
+            mockMvc.perform(json(owner.as(post(Paths.restock(itemId))), body)).andExpect(status().isBadRequest());
         }
-        mockMvc.perform(owner.as(get(Paths.item(itemId)))).andExpect(jsonPath("$.quantity").value(2));
+        mockMvc.perform(owner.as(get(Paths.item(itemId))))
+                .andExpect(jsonPath("$.quantity").value(2));
     }
 
     @Test
@@ -89,7 +91,8 @@ class QuantityIntegrationTests extends ApiIntegrationTest {
                 .andExpect(jsonPath("$.quantity").value(6));
         mockMvc.perform(json(owner.as(post(Paths.restock(itemId))), amount(100_000)))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(owner.as(get(Paths.item(itemId)))).andExpect(jsonPath("$.quantity").value(6));
+        mockMvc.perform(owner.as(get(Paths.item(itemId))))
+                .andExpect(jsonPath("$.quantity").value(6));
     }
 
     @Test
@@ -104,7 +107,8 @@ class QuantityIntegrationTests extends ApiIntegrationTest {
                 .andExpect(status().isNotFound());
         mockMvc.perform(json(intruder.as(post(Paths.restock(itemId))), amount(1)))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(owner.as(get(Paths.item(itemId)))).andExpect(jsonPath("$.quantity").value(2));
+        mockMvc.perform(owner.as(get(Paths.item(itemId))))
+                .andExpect(jsonPath("$.quantity").value(2));
     }
 
     @Test
@@ -124,7 +128,9 @@ class QuantityIntegrationTests extends ApiIntegrationTest {
                 results.add(executor.submit(() -> {
                     start.await(10, TimeUnit.SECONDS);
                     return mockMvc.perform(json(owner.as(post(Paths.consume(itemId))), amount(1)))
-                            .andReturn().getResponse().getStatus();
+                            .andReturn()
+                            .getResponse()
+                            .getStatus();
                 }));
             }
             start.countDown();

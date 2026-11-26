@@ -1,11 +1,5 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MvcResult;
-
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
@@ -16,6 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MvcResult;
 
 class ObservabilityIntegrationTests extends ApiIntegrationTest {
 
@@ -41,8 +41,14 @@ class ObservabilityIntegrationTests extends ApiIntegrationTest {
     void metricsAndOtherManagementEndpointsAreNotPublic() throws Exception {
         Session user = register("plain");
 
-        for (String endpoint : new String[]{"/actuator/prometheus", "/actuator/env", "/actuator/beans",
-                "/actuator/heapdump", "/actuator/metrics", "/actuator"}) {
+        for (String endpoint : new String[] {
+            "/actuator/prometheus",
+            "/actuator/env",
+            "/actuator/beans",
+            "/actuator/heapdump",
+            "/actuator/metrics",
+            "/actuator"
+        }) {
             mockMvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
             mockMvc.perform(user.as(get(endpoint))).andExpect(status().isForbidden());
         }

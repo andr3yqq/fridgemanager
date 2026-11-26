@@ -1,22 +1,21 @@
 package com.example.smartfridge.api;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.example.smartfridge.TestcontainersConfiguration;
 import com.jayway.jsonpath.JsonPath;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.util.UUID;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Base for tests that drive the real HTTP layer, security filter chain and PostgreSQL schema.
@@ -52,38 +51,47 @@ public abstract class ApiIntegrationTest {
     }
 
     protected long createFridge(Session owner, String name) throws Exception {
-        return readLong(mockMvc.perform(json(owner.as(post(Paths.FRIDGE)), TestBodies.fridge(name)))
-                .andExpect(status().isCreated())
-                .andReturn(), "$.id");
+        return readLong(
+                mockMvc.perform(json(owner.as(post(Paths.FRIDGE)), TestBodies.fridge(name)))
+                        .andExpect(status().isCreated())
+                        .andReturn(),
+                "$.id");
     }
 
     protected long addItem(Session user, String name, int quantity) throws Exception {
-        return readLong(mockMvc.perform(json(user.as(post(Paths.ITEMS)), TestBodies.item(name, quantity)))
-                .andExpect(status().isCreated())
-                .andReturn(), "$.id");
+        return readLong(
+                mockMvc.perform(json(user.as(post(Paths.ITEMS)), TestBodies.item(name, quantity)))
+                        .andExpect(status().isCreated())
+                        .andReturn(),
+                "$.id");
     }
 
     protected long createGroceryList(Session user, String name) throws Exception {
-        return readLong(mockMvc.perform(json(user.as(post(Paths.GROCERY_LISTS)), TestBodies.groceryList(name)))
-                .andExpect(status().isCreated())
-                .andReturn(), "$.id");
+        return readLong(
+                mockMvc.perform(json(user.as(post(Paths.GROCERY_LISTS)), TestBodies.groceryList(name)))
+                        .andExpect(status().isCreated())
+                        .andReturn(),
+                "$.id");
     }
 
     protected long addGroceryItem(Session user, long listId, String name) throws Exception {
-        return readLong(mockMvc.perform(json(user.as(post(Paths.groceryItems(listId))), TestBodies.groceryItem(name)))
-                .andExpect(status().isCreated())
-                .andReturn(), "$.id");
+        return readLong(
+                mockMvc.perform(json(user.as(post(Paths.groceryItems(listId))), TestBodies.groceryItem(name)))
+                        .andExpect(status().isCreated())
+                        .andReturn(),
+                "$.id");
     }
 
     protected long invite(Session inviter, Session invited) throws Exception {
-        return readLong(mockMvc.perform(inviter.as(Paths.invite(invited.username())))
-                .andExpect(status().isCreated())
-                .andReturn(), "$.id");
+        return readLong(
+                mockMvc.perform(inviter.as(Paths.invite(invited.username())))
+                        .andExpect(status().isCreated())
+                        .andReturn(),
+                "$.id");
     }
 
     protected void acceptInvite(Session invited, long inviteId) throws Exception {
-        mockMvc.perform(invited.as(Paths.acceptInvite(inviteId)))
-                .andExpect(status().isOk());
+        mockMvc.perform(invited.as(Paths.acceptInvite(inviteId))).andExpect(status().isOk());
     }
 
     /** A second member of the owner's fridge. */

@@ -33,7 +33,7 @@ public class AuditHistoryCleaner {
      * @return the number of deleted commits
      */
     public int deleteHistoryOfFridge(Long fridgeId) {
-        return jdbcTemplate.update(DELETE_FRIDGE_HISTORY, FridgeCommitPropertiesProvider.FRIDGE_ID,
-                fridgeId.toString());
+        return jdbcTemplate.update(
+                DELETE_FRIDGE_HISTORY, FridgeCommitPropertiesProvider.FRIDGE_ID, fridgeId.toString());
     }
 }

@@ -1,13 +1,13 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.test.web.servlet.MvcResult;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MvcResult;
 
 class FridgeSettingsIntegrationTests extends ApiIntegrationTest {
 
@@ -75,7 +75,8 @@ class FridgeSettingsIntegrationTests extends ApiIntegrationTest {
                         {"timeZone":"Asia/Tokyo","version":%d}
                         """.formatted(version)))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(owner.as(get(Paths.FRIDGE))).andExpect(jsonPath("$.timeZone").value("Europe/Vilnius"));
+        mockMvc.perform(owner.as(get(Paths.FRIDGE)))
+                .andExpect(jsonPath("$.timeZone").value("Europe/Vilnius"));
     }
 
     @Test

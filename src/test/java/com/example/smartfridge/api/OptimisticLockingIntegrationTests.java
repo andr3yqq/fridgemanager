@@ -1,9 +1,12 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MvcResult;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
 import java.util.Map;
@@ -13,14 +16,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MvcResult;
 
 class OptimisticLockingIntegrationTests extends ApiIntegrationTest {
 
@@ -33,7 +32,8 @@ class OptimisticLockingIntegrationTests extends ApiIntegrationTest {
         createFridge(owner, "Home");
         Session member = joinAsMember(owner, "member");
         long itemId = addItem(owner, "Milk", 2);
-        long versionBothRead = readLong(mockMvc.perform(owner.as(get(Paths.item(itemId)))).andReturn(), "$.version");
+        long versionBothRead =
+                readLong(mockMvc.perform(owner.as(get(Paths.item(itemId)))).andReturn(), "$.version");
 
         mockMvc.perform(json(owner.as(put(Paths.item(itemId))), TestBodies.item("Milk", 5, versionBothRead)))
                 .andExpect(status().isOk())
@@ -42,7 +42,8 @@ class OptimisticLockingIntegrationTests extends ApiIntegrationTest {
         mockMvc.perform(json(member.as(put(Paths.item(itemId))), TestBodies.item("Milk", 1, versionBothRead)))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(owner.as(get(Paths.item(itemId)))).andExpect(jsonPath("$.quantity").value(5));
+        mockMvc.perform(owner.as(get(Paths.item(itemId))))
+                .andExpect(jsonPath("$.quantity").value(5));
     }
 
     @Test
@@ -53,7 +54,8 @@ class OptimisticLockingIntegrationTests extends ApiIntegrationTest {
 
         mockMvc.perform(json(owner.as(put(Paths.item(itemId))), TestBodies.item("Milk", 5)))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(owner.as(get(Paths.item(itemId)))).andExpect(jsonPath("$.quantity").value(2));
+        mockMvc.perform(owner.as(get(Paths.item(itemId))))
+                .andExpect(jsonPath("$.quantity").value(2));
     }
 
     @Test
@@ -62,18 +64,23 @@ class OptimisticLockingIntegrationTests extends ApiIntegrationTest {
         createFridge(owner, "Home");
         Session member = joinAsMember(owner, "member");
         long itemId = addItem(owner, "Milk", 2);
-        long version = readLong(mockMvc.perform(owner.as(get(Paths.item(itemId)))).andReturn(), "$.version");
+        long version =
+                readLong(mockMvc.perform(owner.as(get(Paths.item(itemId)))).andReturn(), "$.version");
 
         CyclicBarrier startTogether = new CyclicBarrier(2);
         Callable<Integer> ownerUpdate = () -> {
             startTogether.await(10, TimeUnit.SECONDS);
             return mockMvc.perform(json(owner.as(put(Paths.item(itemId))), TestBodies.item("Milk", 10, version)))
-                    .andReturn().getResponse().getStatus();
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
         };
         Callable<Integer> memberUpdate = () -> {
             startTogether.await(10, TimeUnit.SECONDS);
             return mockMvc.perform(json(member.as(put(Paths.item(itemId))), TestBodies.item("Milk", 20, version)))
-                    .andReturn().getResponse().getStatus();
+                    .andReturn()
+                    .getResponse()
+                    .getStatus();
         };
         List<Integer> statuses;
         ExecutorService executor = Executors.newFixedThreadPool(2);

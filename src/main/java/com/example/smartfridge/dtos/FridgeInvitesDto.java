@@ -1,17 +1,15 @@
 package com.example.smartfridge.dtos;
 
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.Instant;
-
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
-
 public class FridgeInvitesDto {
     private Long id;
     private Long userId;

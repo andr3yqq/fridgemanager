@@ -2,6 +2,8 @@ package com.example.smartfridge.exceptions;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
@@ -24,9 +26,6 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 /**
  * Single place where exceptions become RFC 9457 problem responses. Framework exceptions (malformed JSON,
  * wrong parameter types, unsupported methods, unknown routes) keep their 4xx status through the base class;
@@ -38,16 +37,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final String ERRORS_PROPERTY = "errors";
 
-    @ExceptionHandler({UsernameNotFoundException.class, FridgeNotFoundException.class, ItemNotFoundException.class,
-            UserDoesNotHaveFridgeException.class, GroceryItemNotFoundException.class,
-            GroceryListNotFoundException.class, InviteNotOwnedException.class})
+    @ExceptionHandler({
+        UsernameNotFoundException.class,
+        FridgeNotFoundException.class,
+        ItemNotFoundException.class,
+        UserDoesNotHaveFridgeException.class,
+        GroceryItemNotFoundException.class,
+        GroceryListNotFoundException.class,
+        InviteNotOwnedException.class
+    })
     public ProblemDetail handleNotFoundException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler({InviteAlreadyProcessedException.class, InviteConflictException.class,
-            UserAlreadyExistsException.class, UserAlreadyHasFridgeException.class,
-            InsufficientQuantityException.class})
+    @ExceptionHandler({
+        InviteAlreadyProcessedException.class,
+        InviteConflictException.class,
+        UserAlreadyExistsException.class,
+        UserAlreadyHasFridgeException.class,
+        InsufficientQuantityException.class
+    })
     public ProblemDetail handleConflictException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
@@ -56,26 +65,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         // The exception message carries SQL and constraint names, so it is logged and never returned.
         LOGGER.warn("Data integrity violation", ex);
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "The request conflicts with existing data");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The request conflicts with existing data");
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ProblemDetail handleOptimisticLockingFailure() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "The resource was modified by someone else. Reload it and try again");
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, "The resource was modified by someone else. Reload it and try again");
     }
 
     // 403 is only used inside the caller's own household (a member doing something reserved for the owner).
     // Anything belonging to another household is a 404, see the not-found handler.
-    @ExceptionHandler({UserIsNotOwnerOfFridgeException.class, UserIsOwnerOfThisFridgeException.class,
-            UserIsNotOwnerOfGroceryListException.class})
+    @ExceptionHandler({
+        UserIsNotOwnerOfFridgeException.class,
+        UserIsOwnerOfThisFridgeException.class,
+        UserIsNotOwnerOfGroceryListException.class
+    })
     public ProblemDetail handleForbiddenException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
-    @ExceptionHandler({InvalidOldPasswordException.class, PasswordReuseException.class,
-            InvalidRequestException.class})
+    @ExceptionHandler({InvalidOldPasswordException.class, PasswordReuseException.class, InvalidRequestException.class})
     public ProblemDetail handleBadRequestException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
@@ -87,8 +97,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(PropertyReferenceException.class)
     public ProblemDetail handleUnknownSortProperty(PropertyReferenceException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "Unknown sort property: " + ex.getPropertyName());
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Unknown sort property: " + ex.getPropertyName());
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -130,23 +140,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-                                                                  HttpHeaders headers, HttpStatusCode status,
-                                                                  WebRequest request) {
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
             errors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
         }
-        ex.getBindingResult().getGlobalErrors()
+        ex.getBindingResult()
+                .getGlobalErrors()
                 .forEach(error -> errors.putIfAbsent(error.getObjectName(), error.getDefaultMessage()));
         return ResponseEntity.badRequest().body(validationProblem(errors));
     }
 
     @Override
-    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
-                                                                            HttpHeaders headers,
-                                                                            HttpStatusCode status,
-                                                                            WebRequest request) {
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getParameterValidationResults().forEach(result -> {
             String parameter = result.getMethodParameter().getParameterName();

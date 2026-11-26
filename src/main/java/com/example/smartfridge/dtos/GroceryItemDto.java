@@ -18,17 +18,22 @@ import lombok.Setter;
 public class GroceryItemDto {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
+
     @NotBlank
     @Size(max = FieldLimits.NAME)
     private String name;
+
     @Size(max = FieldLimits.DESCRIPTION)
     private String description;
+
     @NotNull
     @Positive
     @Max(FieldLimits.MAX_QUANTITY)
     private Integer quantity;
+
     @Size(max = FieldLimits.CATEGORY)
     private String category;
+
     private boolean purchased;
     /** Optimistic-locking version: returned on reads and required on updates. */
     private Long version;

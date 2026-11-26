@@ -4,9 +4,8 @@ import com.example.smartfridge.config.SecurityProperties;
 import com.example.smartfridge.exceptions.RateLimitExceededException;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import org.springframework.stereotype.Component;
-
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.stereotype.Component;
 
 /**
  * Fixed-window attempt counter used to slow down password guessing. Counters live in this instance's memory:

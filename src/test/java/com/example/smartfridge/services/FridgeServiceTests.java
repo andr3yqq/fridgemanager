@@ -1,5 +1,9 @@
 package com.example.smartfridge.services;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.example.smartfridge.config.AppProperties;
 import com.example.smartfridge.dtos.*;
 import com.example.smartfridge.entities.Fridge;
@@ -17,6 +21,16 @@ import com.example.smartfridge.repositories.FridgeRepository;
 import com.example.smartfridge.repositories.ItemRepository;
 import com.example.smartfridge.repositories.UserRepository;
 import com.example.smartfridge.utils.UserUtils;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import org.javers.core.Javers;
 import org.javers.core.JaversBuilder;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,21 +48,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class FridgeServiceTests {
@@ -89,12 +88,14 @@ class FridgeServiceTests {
     @Mock
     private AuditHistoryCleaner auditHistoryCleaner;
 
-        private static final Instant NOW = Instant.parse("2026-09-20T10:00:00Z");
+    private static final Instant NOW = Instant.parse("2026-09-20T10:00:00Z");
     private static final Duration INVITE_TTL = Duration.ofDays(7);
 
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-    private final AppProperties appProperties = new AppProperties(new AppProperties.Invites(INVITE_TTL),
-            new AppProperties.Fridge(ZoneId.of("Europe/Vilnius")), new AppProperties.Items(3));
+    private final AppProperties appProperties = new AppProperties(
+            new AppProperties.Invites(INVITE_TTL),
+            new AppProperties.Fridge(ZoneId.of("Europe/Vilnius")),
+            new AppProperties.Items(3));
     private FridgeService fridgeService;
 
     private User user;
@@ -102,10 +103,22 @@ class FridgeServiceTests {
     private Fridge fridge;
 
     @BeforeEach
-        void setUp() {
-        fridgeService = new FridgeService(itemRepository, itemMapper, fridgeMapper, fridgeInvitesMapper,
-                userRepository, fridgeRepository, fridgeInvitesRepository, userMapper, userUtils,
-                fridgeActivityService, javers, clock, appProperties, new FridgeCalendar(clock, appProperties),
+    void setUp() {
+        fridgeService = new FridgeService(
+                itemRepository,
+                itemMapper,
+                fridgeMapper,
+                fridgeInvitesMapper,
+                userRepository,
+                fridgeRepository,
+                fridgeInvitesRepository,
+                userMapper,
+                userUtils,
+                fridgeActivityService,
+                javers,
+                clock,
+                appProperties,
+                new FridgeCalendar(clock, appProperties),
                 auditHistoryCleaner);
         user = new User();
         user.setId(1L);
@@ -171,8 +184,7 @@ class FridgeServiceTests {
     void allItemsByFridgeReturnsEmptyPageBeyondLastPagePreservingTotal() {
         PageRequest pageable = PageRequest.of(3, 2);
         when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
-        when(itemRepository.findAllByFridge(fridge, pageable))
-                .thenReturn(new PageImpl<>(List.of(), pageable, 3));
+        when(itemRepository.findAllByFridge(fridge, pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 3));
 
         Page<ItemRecordDto> result = fridgeService.allItemsByFridge(pageable);
 
@@ -188,16 +200,15 @@ class FridgeServiceTests {
         when(userUtils.getCurrentUserFridge())
                 .thenThrow(new UserDoesNotHaveFridgeException("User does not have a fridge"));
 
-        assertThrows(UserDoesNotHaveFridgeException.class,
-                () -> fridgeService.allItemsByFridge(PageRequest.of(0, 20)));
+        assertThrows(UserDoesNotHaveFridgeException.class, () -> fridgeService.allItemsByFridge(PageRequest.of(0, 20)));
 
         verifyNoInteractions(itemRepository, itemMapper);
     }
 
     @ParameterizedTest
     @CsvSource({"100, 5, 5, 5, 1", "-1, 0, 1, 105, 105", "0, -5, 1, 105, 105", "0, 101, 100, 105, 6"})
-    void itemHistoryAppliesPaginationAndClampsBounds(int offset, int limit, int expectedSize,
-                                                     String firstValue, String lastValue) {
+    void itemHistoryAppliesPaginationAndClampsBounds(
+            int offset, int limit, int expectedSize, String firstValue, String lastValue) {
         ItemRecord item = new ItemRecord();
         item.setId(30L);
         item.setFridge(fridge);
@@ -279,8 +290,18 @@ class FridgeServiceTests {
 
     @Test
     void createItemClearsIdAssociatesCurrentFridgeAndMapsSavedItem() {
-        ItemRecordDto input = new ItemRecordDto(99L, "Milk", "Whole", 2, "Dairy", new BigDecimal("2.50"),
-                LocalDate.of(2026, 9, 25), LocalDate.of(2026, 9, 19), null, null, null);
+        ItemRecordDto input = new ItemRecordDto(
+                99L,
+                "Milk",
+                "Whole",
+                2,
+                "Dairy",
+                new BigDecimal("2.50"),
+                LocalDate.of(2026, 9, 25),
+                LocalDate.of(2026, 9, 19),
+                null,
+                null,
+                null);
         ItemRecord item = new ItemRecord();
         ItemRecordDto expected = new ItemRecordDto();
         when(itemMapper.toItemRecord(input)).thenReturn(item);
@@ -311,8 +332,18 @@ class FridgeServiceTests {
     void updateItemMapsDtoAndSavesItem() {
         ItemRecord item = item(fridge);
         item.setVersion(4L);
-        ItemRecordDto update = new ItemRecordDto(30L, "Bread", "Sourdough", 1, "Bakery", new BigDecimal("3.00"),
-                LocalDate.of(2026, 9, 26), LocalDate.of(2026, 9, 19), fridge.getId(), null, 4L);
+        ItemRecordDto update = new ItemRecordDto(
+                30L,
+                "Bread",
+                "Sourdough",
+                1,
+                "Bakery",
+                new BigDecimal("3.00"),
+                LocalDate.of(2026, 9, 26),
+                LocalDate.of(2026, 9, 19),
+                fridge.getId(),
+                null,
+                4L);
         ItemRecordDto expected = new ItemRecordDto();
         givenCurrentFridgeAndItem(item);
         when(itemRepository.save(item)).thenReturn(item);
@@ -397,8 +428,8 @@ class FridgeServiceTests {
 
         assertThrows(UserIsNotOwnerOfFridgeException.class, () -> fridgeService.deleteFridge());
         assertSame(fridge, user.getFridge());
-        verifyNoInteractions(userRepository, fridgeRepository, fridgeInvitesRepository, fridgeActivityService,
-                auditHistoryCleaner);
+        verifyNoInteractions(
+                userRepository, fridgeRepository, fridgeInvitesRepository, fridgeActivityService, auditHistoryCleaner);
     }
 
     @Test
@@ -410,8 +441,8 @@ class FridgeServiceTests {
 
         assertThrows(UserDoesNotHaveFridgeException.class, () -> fridgeService.deleteFridge());
 
-        verifyNoInteractions(userRepository, fridgeRepository, fridgeInvitesRepository, fridgeActivityService,
-                auditHistoryCleaner);
+        verifyNoInteractions(
+                userRepository, fridgeRepository, fridgeInvitesRepository, fridgeActivityService, auditHistoryCleaner);
     }
 
     @Test
@@ -433,7 +464,7 @@ class FridgeServiceTests {
         assertSame(fridge, invite.getFridge());
         assertSame(user, invite.getUser());
         assertSame(otherUser, invite.getInvitedUser());
-                assertEquals(FridgeInviteStatus.INVITED, invite.getStatus());
+        assertEquals(FridgeInviteStatus.INVITED, invite.getStatus());
         assertEquals(NOW, invite.getCreatedAt());
         assertEquals(NOW.plus(INVITE_TTL), invite.getExpiresAt());
     }
@@ -527,23 +558,25 @@ class FridgeServiceTests {
     @Test
     void getInvitesForUserReturnsEmptyListWhenThereAreNoInvites() {
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
-                PageRequest pageable = PageRequest.of(0, 20);
+        PageRequest pageable = PageRequest.of(0, 20);
         when(fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
-                user, FridgeInviteStatus.INVITED, NOW, pageable)).thenReturn(Page.empty(pageable));
+                        user, FridgeInviteStatus.INVITED, NOW, pageable))
+                .thenReturn(Page.empty(pageable));
 
         assertTrue(fridgeService.getInvitesForUser(pageable).isEmpty());
     }
 
     @Test
-        void getInvitesForUserAsksOnlyForPendingUnexpiredInvitesAndMapsThem() {
+    void getInvitesForUserAsksOnlyForPendingUnexpiredInvitesAndMapsThem() {
         FridgeInvites pending = invite(40L, user, otherUser, fridge, FridgeInviteStatus.INVITED);
         when(userUtils.getUserFromAuthentication()).thenReturn(otherUser);
-                PageRequest pageable = PageRequest.of(0, 20);
+        PageRequest pageable = PageRequest.of(0, 20);
         when(fridgeInvitesRepository.findAllByInvitedUserAndStatusAndExpiresAtAfter(
-                otherUser, FridgeInviteStatus.INVITED, NOW, pageable))
+                        otherUser, FridgeInviteStatus.INVITED, NOW, pageable))
                 .thenReturn(new PageImpl<>(List.of(pending), pageable, 1));
 
-        List<InvitesResponseDto> result = fridgeService.getInvitesForUser(pageable).getContent();
+        List<InvitesResponseDto> result =
+                fridgeService.getInvitesForUser(pageable).getContent();
 
         assertEquals(1, result.size());
         assertEquals(40L, result.getFirst().getId());
@@ -660,7 +693,9 @@ class FridgeServiceTests {
     }
 
     @ParameterizedTest
-    @EnumSource(value = FridgeInviteStatus.class, names = {"ACCEPTED", "REJECTED"})
+    @EnumSource(
+            value = FridgeInviteStatus.class,
+            names = {"ACCEPTED", "REJECTED"})
     void joinFridgeThrowsWhenInviteWasAlreadyProcessed(FridgeInviteStatus status) {
         user.setFridge(null);
         FridgeInvites invite = invite(40L, user, user, fridge, status);
@@ -711,14 +746,14 @@ class FridgeServiceTests {
         when(itemRepository.findById(item.getId())).thenReturn(Optional.of(item));
     }
 
-    private FridgeInvites invite(Long id, User inviter, User invitedUser, Fridge invitedFridge,
-                                 FridgeInviteStatus status) {
+    private FridgeInvites invite(
+            Long id, User inviter, User invitedUser, Fridge invitedFridge, FridgeInviteStatus status) {
         FridgeInvites invite = new FridgeInvites();
         invite.setId(id);
         invite.setUser(inviter);
         invite.setInvitedUser(invitedUser);
         invite.setFridge(invitedFridge);
-                invite.setStatus(status);
+        invite.setStatus(status);
         invite.setCreatedAt(NOW.minus(Duration.ofDays(1)));
         invite.setExpiresAt(NOW.plus(Duration.ofDays(6)));
         return invite;

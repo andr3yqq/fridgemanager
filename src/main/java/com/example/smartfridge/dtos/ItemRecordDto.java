@@ -11,13 +11,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -27,22 +26,29 @@ public class ItemRecordDto {
     // Server-owned: returned in responses, ignored in request bodies.
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long id;
+
     @NotBlank
     @Size(max = FieldLimits.NAME)
     private String name;
+
     @Size(max = FieldLimits.DESCRIPTION)
     private String description;
+
     @NotNull
     @Positive
     @Max(FieldLimits.MAX_QUANTITY)
     private Integer quantity;
+
     @Size(max = FieldLimits.CATEGORY)
     private String category;
+
     @DecimalMin("0.00")
     @Digits(integer = 8, fraction = 2)
     private BigDecimal price;
+
     private LocalDate expirationDate;
     private LocalDate buyingDate;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Long fridgeId;
     /** Computed against today's date in the fridge's time zone; absent when the item has no expiration date. */

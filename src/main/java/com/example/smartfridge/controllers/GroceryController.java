@@ -8,6 +8,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.net.URI;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -15,9 +17,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.net.URI;
-import java.util.List;
 
 /** Grocery lists of the caller's fridge and the items on them. */
 @RestController
@@ -47,8 +46,8 @@ public class GroceryController {
 
     /** Full replace of name and description; the body must carry the version last read. */
     @PutMapping("/{listId}")
-    public ResponseEntity<GroceryListDto> updateList(@PathVariable @Positive Long listId,
-                                                     @Valid @RequestBody GroceryListDto groceryListDto) {
+    public ResponseEntity<GroceryListDto> updateList(
+            @PathVariable @Positive Long listId, @Valid @RequestBody GroceryListDto groceryListDto) {
         return ResponseEntity.ok(groceryService.updateList(listId, groceryListDto));
     }
 
@@ -68,39 +67,38 @@ public class GroceryController {
 
     @GetMapping("/{listId}/items")
     public ResponseEntity<PageResponse<GroceryItemDto>> getItems(
-            @PathVariable @Positive Long listId,
-            @PageableDefault(size = 50, sort = "createdAt") Pageable pageable) {
+            @PathVariable @Positive Long listId, @PageableDefault(size = 50, sort = "createdAt") Pageable pageable) {
         return ResponseEntity.ok(PageResponse.of(groceryService.getItemsByListId(listId, pageable)));
     }
 
     @PostMapping("/{listId}/items")
-    public ResponseEntity<GroceryItemDto> addItem(@PathVariable @Positive Long listId,
-                                                  @Valid @RequestBody GroceryItemDto groceryItemDto) {
+    public ResponseEntity<GroceryItemDto> addItem(
+            @PathVariable @Positive Long listId, @Valid @RequestBody GroceryItemDto groceryItemDto) {
         GroceryItemDto created = groceryService.addItemToList(groceryItemDto, listId);
-        return ResponseEntity.created(
-                        URI.create(ApiPaths.GROCERY_LISTS + "/" + listId + "/items/" + created.getId()))
+        return ResponseEntity.created(URI.create(ApiPaths.GROCERY_LISTS + "/" + listId + "/items/" + created.getId()))
                 .body(created);
     }
 
     /** Full replace of the grocery item; the body must carry the version last read. */
     @PutMapping("/{listId}/items/{itemId}")
-    public ResponseEntity<GroceryItemDto> updateItem(@PathVariable @Positive Long listId,
-                                                     @PathVariable @Positive Long itemId,
-                                                     @Valid @RequestBody GroceryItemDto groceryItemDto) {
+    public ResponseEntity<GroceryItemDto> updateItem(
+            @PathVariable @Positive Long listId,
+            @PathVariable @Positive Long itemId,
+            @Valid @RequestBody GroceryItemDto groceryItemDto) {
         return ResponseEntity.ok(groceryService.updateItem(listId, itemId, groceryItemDto));
     }
 
     /** Partial update: marks the item as purchased or not, leaving everything else as it is. */
     @PatchMapping("/{listId}/items/{itemId}")
-    public ResponseEntity<GroceryItemDto> setPurchased(@PathVariable @Positive Long listId,
-                                                       @PathVariable @Positive Long itemId,
-                                                       @Valid @RequestBody PurchaseRequest request) {
+    public ResponseEntity<GroceryItemDto> setPurchased(
+            @PathVariable @Positive Long listId,
+            @PathVariable @Positive Long itemId,
+            @Valid @RequestBody PurchaseRequest request) {
         return ResponseEntity.ok(groceryService.toggleItemPurchased(listId, itemId, request.purchased()));
     }
 
     @DeleteMapping("/{listId}/items/{itemId}")
-    public ResponseEntity<Void> deleteItem(@PathVariable @Positive Long listId,
-                                           @PathVariable @Positive Long itemId) {
+    public ResponseEntity<Void> deleteItem(@PathVariable @Positive Long listId, @PathVariable @Positive Long itemId) {
         groceryService.deleteItem(listId, itemId);
         return ResponseEntity.noContent().build();
     }
@@ -119,7 +117,6 @@ public class GroceryController {
     public ResponseEntity<List<ItemRecordDto>> movePurchasedToFridge(
             @PathVariable @Positive Long listId,
             @RequestBody @NotEmpty @Size(max = FieldLimits.MAX_BATCH) List<@Valid MoveToFridgeItemRequest> items) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(groceryService.copyPurchasedItemsToFridge(listId, items));
+        return ResponseEntity.status(HttpStatus.CREATED).body(groceryService.copyPurchasedItemsToFridge(listId, items));
     }
 }

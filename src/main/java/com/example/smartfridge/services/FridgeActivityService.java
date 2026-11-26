@@ -9,6 +9,9 @@ import com.example.smartfridge.exceptions.InvalidRequestException;
 import com.example.smartfridge.mappers.UserLogMapper;
 import com.example.smartfridge.repositories.UserLogsRepository;
 import com.example.smartfridge.utils.UserUtils;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.javers.core.Javers;
 import org.javers.core.commit.CommitMetadata;
@@ -20,10 +23,6 @@ import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.util.*;
-
 @Service
 @RequiredArgsConstructor
 public class FridgeActivityService {
@@ -31,11 +30,11 @@ public class FridgeActivityService {
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_OFFSET = 10_000;
     private static final int SNAPSHOT_PAGE_SIZE = 200;
-    private static final List<AuditEntityType> JAVERS_ENTITY_TYPES = List.of(
-            AuditEntityType.FRIDGE_ITEM, AuditEntityType.GROCERY_ITEM, AuditEntityType.GROCERY_LIST);
+    private static final List<AuditEntityType> JAVERS_ENTITY_TYPES =
+            List.of(AuditEntityType.FRIDGE_ITEM, AuditEntityType.GROCERY_ITEM, AuditEntityType.GROCERY_LIST);
     private static final Map<AuditEntityType, Set<String>> AUDITED_FIELDS = Map.of(
-            AuditEntityType.FRIDGE_ITEM, Set.of("name", "description", "quantity", "category", "price",
-                    "expirationDate", "buyingDate"),
+            AuditEntityType.FRIDGE_ITEM,
+                    Set.of("name", "description", "quantity", "category", "price", "expirationDate", "buyingDate"),
             AuditEntityType.GROCERY_ITEM, Set.of("name", "description", "quantity", "category", "purchased"),
             AuditEntityType.GROCERY_LIST, Set.of("name", "description"));
 
@@ -53,10 +52,8 @@ public class FridgeActivityService {
     @Transactional(readOnly = true)
     public Slice<UserLogRecordDto> getFridgeActivity(Pageable pageable) {
         int size = Math.clamp(pageable.getPageSize(), 1, MAX_PAGE_SIZE);
-        Pageable effectivePageable = PageRequest.of(
-                pageable.getPageNumber(),
-                size,
-                Sort.by(Sort.Direction.DESC, "timestamp"));
+        Pageable effectivePageable =
+                PageRequest.of(pageable.getPageNumber(), size, Sort.by(Sort.Direction.DESC, "timestamp"));
 
         long offset = effectivePageable.getOffset();
         if (offset > MAX_OFFSET) {
@@ -73,15 +70,14 @@ public class FridgeActivityService {
                 .forEach(activity::add);
 
         List<UserLogRecordDto> content = activity.stream()
-                .sorted(Comparator.comparing(UserLogRecordDto::getTimestamp,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .sorted(Comparator.comparing(
+                        UserLogRecordDto::getTimestamp, Comparator.nullsLast(Comparator.reverseOrder())))
                 .skip(offset)
                 .limit(size + 1L)
                 .toList();
 
         boolean hasNext = content.size() > size;
-        List<UserLogRecordDto> items =
-                content.subList(0, Math.min(size, content.size()));
+        List<UserLogRecordDto> items = content.subList(0, Math.min(size, content.size()));
 
         return new SliceImpl<>(items, effectivePageable, hasNext);
     }
@@ -112,8 +108,13 @@ public class FridgeActivityService {
                 .toList();
     }
 
-    public void recordUserLog(User user, AuditAction action, AuditEntityType type, Long entityId,
-                              String entityName, Map<String, String> details) {
+    public void recordUserLog(
+            User user,
+            AuditAction action,
+            AuditEntityType type,
+            Long entityId,
+            String entityName,
+            Map<String, String> details) {
         Objects.requireNonNull(user, "Actor is required to record fridge activity");
         Fridge fridge = user.getFridge();
         if (fridge == null) {
@@ -122,15 +123,27 @@ public class FridgeActivityService {
         saveUserLog(user, action, type, fridge, entityId, entityName, details);
     }
 
-    public void recordUserLog(User user, AuditAction action, AuditEntityType type, Fridge fridge,
-                              Long entityId, String entityName, Map<String, String> details) {
+    public void recordUserLog(
+            User user,
+            AuditAction action,
+            AuditEntityType type,
+            Fridge fridge,
+            Long entityId,
+            String entityName,
+            Map<String, String> details) {
         Objects.requireNonNull(user, "Actor is required to record fridge activity");
         Objects.requireNonNull(fridge, "Fridge is required to record fridge activity");
         saveUserLog(user, action, type, fridge, entityId, entityName, details);
     }
 
-    private void saveUserLog(User user, AuditAction action, AuditEntityType type, Fridge fridge,
-                             Long entityId, String entityName, Map<String, String> details) {
+    private void saveUserLog(
+            User user,
+            AuditAction action,
+            AuditEntityType type,
+            Fridge fridge,
+            Long entityId,
+            String entityName,
+            Map<String, String> details) {
         UserLogRecord userLogRecord = new UserLogRecord();
         userLogRecord.setAction(action);
         userLogRecord.setUser(user);
@@ -143,9 +156,11 @@ public class FridgeActivityService {
         userLogsRepository.save(userLogRecord);
     }
 
-    private UserLogRecordDto toJaVersActivity(Change change, Long fridgeId,
-                                              Map<ChangeKey, String> namesByChange,
-                                              Map<String, Set<GlobalId>> entitiesByCommit) {
+    private UserLogRecordDto toJaVersActivity(
+            Change change,
+            Long fridgeId,
+            Map<ChangeKey, String> namesByChange,
+            Map<String, Set<GlobalId>> entitiesByCommit) {
         if (change instanceof InitialValueChange || change instanceof TerminalValueChange) {
             return null;
         }
@@ -195,13 +210,13 @@ public class FridgeActivityService {
     private Map<ChangeKey, String> namesByChange(List<Change> changes) {
         Map<ChangeKey, String> names = new HashMap<>();
         for (Change change : changes) {
-            if (!(change instanceof ValueChange valueChange)
-                    || !"name".equals(valueChange.getPropertyName())) {
+            if (!(change instanceof ValueChange valueChange) || !"name".equals(valueChange.getPropertyName())) {
                 continue;
             }
             String name = Objects.toString(valueChange.getRight(), Objects.toString(valueChange.getLeft(), null));
-            change.getCommitMetadata().ifPresent(metadata -> names.put(
-                    new ChangeKey(metadata.getId().toString(), change.getAffectedGlobalId()), name));
+            change.getCommitMetadata()
+                    .ifPresent(metadata ->
+                            names.put(new ChangeKey(metadata.getId().toString(), change.getAffectedGlobalId()), name));
         }
         return names;
     }
@@ -209,16 +224,19 @@ public class FridgeActivityService {
     private Map<String, Set<GlobalId>> entitiesByCommit(List<Change> changes) {
         Map<String, Set<GlobalId>> entities = new HashMap<>();
         for (Change change : changes) {
-            change.getCommitMetadata().ifPresent(metadata -> entities
-                    .computeIfAbsent(metadata.getId().toString(), ignored -> new HashSet<>())
-                    .add(change.getAffectedGlobalId()));
+            change.getCommitMetadata()
+                    .ifPresent(metadata -> entities.computeIfAbsent(
+                                    metadata.getId().toString(), ignored -> new HashSet<>())
+                            .add(change.getAffectedGlobalId()));
         }
         return entities;
     }
 
-    private String resolveEntityName(Change change, Optional<CommitMetadata> metadata,
-                                     Map<ChangeKey, String> namesByChange,
-                                     Map<String, Set<GlobalId>> entitiesByCommit) {
+    private String resolveEntityName(
+            Change change,
+            Optional<CommitMetadata> metadata,
+            Map<ChangeKey, String> namesByChange,
+            Map<String, Set<GlobalId>> entitiesByCommit) {
         if (metadata.isEmpty()) {
             return null;
         }
@@ -251,16 +269,21 @@ public class FridgeActivityService {
 
     private String resolveAction(AuditEntityType entityType, boolean created, boolean deleted) {
         return switch (entityType) {
-            case FRIDGE_ITEM -> created ? AuditAction.ITEM_CREATED.name()
-                    : deleted ? AuditAction.ITEM_DELETED.name() : AuditAction.ITEM_UPDATED.name();
-            case GROCERY_ITEM -> created ? AuditAction.GROCERY_ITEM_CREATED.name()
-                    : deleted ? AuditAction.GROCERY_ITEM_DELETED.name() : AuditAction.GROCERY_ITEM_UPDATED.name();
-            case GROCERY_LIST -> created ? AuditAction.GROCERY_LIST_CREATED.name()
-                    : deleted ? AuditAction.GROCERY_LIST_DELETED.name() : AuditAction.GROCERY_LIST_UPDATED.name();
+            case FRIDGE_ITEM ->
+                created
+                        ? AuditAction.ITEM_CREATED.name()
+                        : deleted ? AuditAction.ITEM_DELETED.name() : AuditAction.ITEM_UPDATED.name();
+            case GROCERY_ITEM ->
+                created
+                        ? AuditAction.GROCERY_ITEM_CREATED.name()
+                        : deleted ? AuditAction.GROCERY_ITEM_DELETED.name() : AuditAction.GROCERY_ITEM_UPDATED.name();
+            case GROCERY_LIST ->
+                created
+                        ? AuditAction.GROCERY_LIST_CREATED.name()
+                        : deleted ? AuditAction.GROCERY_LIST_DELETED.name() : AuditAction.GROCERY_LIST_UPDATED.name();
             default -> throw new IllegalArgumentException("Unsupported JaVers activity entity: " + entityType);
         };
     }
 
-    private record ChangeKey(String commitId, GlobalId globalId) {
-    }
+    private record ChangeKey(String commitId, GlobalId globalId) {}
 }

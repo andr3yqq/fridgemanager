@@ -1,5 +1,9 @@
 package com.example.smartfridge.services;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.example.smartfridge.config.AppProperties;
 import com.example.smartfridge.dtos.GroceryItemDto;
 import com.example.smartfridge.dtos.GroceryListDto;
@@ -15,20 +19,6 @@ import com.example.smartfridge.repositories.GroceryItemRepository;
 import com.example.smartfridge.repositories.GroceryListRepository;
 import com.example.smartfridge.repositories.ItemRepository;
 import com.example.smartfridge.utils.UserUtils;
-import org.javers.core.Javers;
-import org.javers.core.JaversBuilder;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -38,10 +28,18 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import org.javers.core.Javers;
+import org.javers.core.JaversBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class GroceryServiceTests {
@@ -84,10 +82,19 @@ class GroceryServiceTests {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        AppProperties appProperties = new AppProperties(new AppProperties.Invites(Duration.ofDays(7)),
-                new AppProperties.Fridge(ZoneId.of("Europe/Vilnius")), new AppProperties.Items(3));
-        groceryService = new GroceryService(itemRecordRepository, groceryItemRepository, groceryListRepository,
-                itemRecordMapper, groceryListMapper, groceryItemMapper, userUtils, javers,
+        AppProperties appProperties = new AppProperties(
+                new AppProperties.Invites(Duration.ofDays(7)),
+                new AppProperties.Fridge(ZoneId.of("Europe/Vilnius")),
+                new AppProperties.Items(3));
+        groceryService = new GroceryService(
+                itemRecordRepository,
+                groceryItemRepository,
+                groceryListRepository,
+                itemRecordMapper,
+                groceryListMapper,
+                groceryItemMapper,
+                userUtils,
+                javers,
                 new FridgeCalendar(clock, appProperties));
         user = new User();
         user.setId(1L);
@@ -108,7 +115,7 @@ class GroceryServiceTests {
 
     @Test
     void allListsReturnsListsForCurrentUsersFridge() {
-                PageRequest pageable = PageRequest.of(0, 20, Sort.by("name"));
+        PageRequest pageable = PageRequest.of(0, 20, Sort.by("name"));
         GroceryListDto expected = new GroceryListDto();
         when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
         when(groceryListRepository.findAllByFridgeId(fridge.getId(), pageable))
@@ -154,14 +161,13 @@ class GroceryServiceTests {
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
         when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
 
-        assertThrows(GroceryListNotFoundException.class,
-                () -> groceryService.getListById(groceryList.getId()));
+        assertThrows(GroceryListNotFoundException.class, () -> groceryService.getListById(groceryList.getId()));
         verifyNoInteractions(groceryListMapper);
     }
 
     @Test
     void getItemsByListIdMapsItemsWhenUserHasAccess() {
-                PageRequest pageable = PageRequest.of(0, 50);
+        PageRequest pageable = PageRequest.of(0, 50);
         GroceryItem item = new GroceryItem();
         GroceryItemDto expected = new GroceryItemDto();
         givenCurrentFridge();
@@ -199,8 +205,7 @@ class GroceryServiceTests {
         user.setFridge(null);
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
 
-        assertThrows(UserDoesNotHaveFridgeException.class,
-                () -> groceryService.createList("Shopping", "Description"));
+        assertThrows(UserDoesNotHaveFridgeException.class, () -> groceryService.createList("Shopping", "Description"));
         verify(groceryListRepository, never()).save(any());
     }
 
@@ -227,8 +232,7 @@ class GroceryServiceTests {
         when(userUtils.getUserFromAuthentication()).thenReturn(otherUser);
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
 
-        assertThrows(UserIsNotOwnerOfGroceryListException.class,
-                () -> groceryService.deleteList(groceryList.getId()));
+        assertThrows(UserIsNotOwnerOfGroceryListException.class, () -> groceryService.deleteList(groceryList.getId()));
         verify(groceryListRepository, never()).delete(any(GroceryList.class));
     }
 
@@ -238,8 +242,7 @@ class GroceryServiceTests {
         when(userUtils.getUserFromAuthentication()).thenReturn(user);
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
 
-        assertThrows(GroceryListNotFoundException.class,
-                () -> groceryService.deleteList(groceryList.getId()));
+        assertThrows(GroceryListNotFoundException.class, () -> groceryService.deleteList(groceryList.getId()));
         verify(groceryListRepository, never()).delete(any(GroceryList.class));
     }
 
@@ -336,8 +339,7 @@ class GroceryServiceTests {
     void toggleItemPurchasedThrowsWhenItemDoesNotExist() {
         when(groceryItemRepository.findById(30L)).thenReturn(Optional.empty());
 
-        assertThrows(GroceryItemNotFoundException.class,
-                () -> groceryService.toggleItemPurchased(30L, true));
+        assertThrows(GroceryItemNotFoundException.class, () -> groceryService.toggleItemPurchased(30L, true));
     }
 
     @Test
@@ -345,8 +347,8 @@ class GroceryServiceTests {
         GroceryItem groceryItem = new GroceryItem();
         groceryItem.setId(30L);
         groceryItem.setGroceryList(groceryList);
-        MoveToFridgeItemRequest purchased = new MoveToFridgeItemRequest(30L, "Milk", "Whole", 2, "Dairy",
-                new BigDecimal("2.50"), LocalDate.of(2026, 9, 25));
+        MoveToFridgeItemRequest purchased = new MoveToFridgeItemRequest(
+                30L, "Milk", "Whole", 2, "Dairy", new BigDecimal("2.50"), LocalDate.of(2026, 9, 25));
         ItemRecordDto expected = new ItemRecordDto();
         ItemRecord savedItem = new ItemRecord();
         givenCurrentFridge();
@@ -356,7 +358,8 @@ class GroceryServiceTests {
         when(itemRecordRepository.saveAll(any())).thenReturn(List.of(savedItem));
         when(itemRecordMapper.toItemRecordDtoList(List.of(savedItem))).thenReturn(List.of(expected));
 
-        assertEquals(List.of(expected), groceryService.copyPurchasedItemsToFridge(groceryList.getId(), List.of(purchased)));
+        assertEquals(
+                List.of(expected), groceryService.copyPurchasedItemsToFridge(groceryList.getId(), List.of(purchased)));
         assertFalse(groceryItem.isPurchased());
 
         ArgumentCaptor<List<ItemRecord>> captor = ArgumentCaptor.forClass(List.class);
@@ -376,7 +379,8 @@ class GroceryServiceTests {
     void copyPurchasedItemsToFridgeThrowsWhenListDoesNotExist() {
         when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.empty());
 
-        assertThrows(GroceryListNotFoundException.class,
+        assertThrows(
+                GroceryListNotFoundException.class,
                 () -> groceryService.copyPurchasedItemsToFridge(groceryList.getId(), List.of()));
     }
 

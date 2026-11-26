@@ -1,12 +1,12 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
 
 /** End-to-end happy paths. These also prove that nothing relies on lazy loading outside a transaction. */
 class FridgeFlowIntegrationTests extends ApiIntegrationTest {
@@ -47,7 +47,8 @@ class FridgeFlowIntegrationTests extends ApiIntegrationTest {
 
         mockMvc.perform(member.as(get(Paths.INVITES)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$..[?(@.id == %d)].fridgeName".formatted(inviteId)).value("Shared"));
+                .andExpect(jsonPath("$..[?(@.id == %d)].fridgeName".formatted(inviteId))
+                        .value("Shared"));
         acceptInvite(member, inviteId);
 
         mockMvc.perform(member.as(get(Paths.item(itemId))))
@@ -55,7 +56,8 @@ class FridgeFlowIntegrationTests extends ApiIntegrationTest {
                 .andExpect(jsonPath("$.fridgeId").value(fridgeId));
         mockMvc.perform(owner.as(get(Paths.ACTIVITY)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[?(@.action == 'USER_JOINED')].username").value(member.username()));
+                .andExpect(jsonPath("$.content[?(@.action == 'USER_JOINED')].username")
+                        .value(member.username()));
 
         mockMvc.perform(member.as(Paths.leave())).andExpect(status().is2xxSuccessful());
         mockMvc.perform(member.as(get(Paths.item(itemId)))).andExpect(status().isNotFound());
@@ -73,7 +75,8 @@ class FridgeFlowIntegrationTests extends ApiIntegrationTest {
                 .andExpect(jsonPath("$.name").value("Weekly"));
         mockMvc.perform(owner.as(get(Paths.groceryItems(listId))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$..[?(@.id == %d)].name".formatted(groceryItemId)).value("Eggs"));
+                .andExpect(jsonPath("$..[?(@.id == %d)].name".formatted(groceryItemId))
+                        .value("Eggs"));
         mockMvc.perform(owner.as(get(Paths.GROCERY_LISTS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$..[?(@.id == %d)].name".formatted(listId)).value("Weekly"));
@@ -84,12 +87,16 @@ class FridgeFlowIntegrationTests extends ApiIntegrationTest {
         Session owner = register("owner");
         String fridgeLocation = mockMvc.perform(json(owner.as(post(Paths.FRIDGE)), TestBodies.fridge("Home")))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getHeader("Location");
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
         mockMvc.perform(owner.as(get(fridgeLocation))).andExpect(status().isOk());
 
         String itemLocation = mockMvc.perform(json(owner.as(post(Paths.ITEMS)), TestBodies.item("Milk", 1)))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getHeader("Location");
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
         mockMvc.perform(owner.as(get(itemLocation)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Milk"));
@@ -97,13 +104,18 @@ class FridgeFlowIntegrationTests extends ApiIntegrationTest {
         String listLocation = mockMvc.perform(
                         json(owner.as(post(Paths.GROCERY_LISTS)), TestBodies.groceryList("Weekly")))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getHeader("Location");
-        mockMvc.perform(owner.as(get(listLocation))).andExpect(jsonPath("$.name").value("Weekly"));
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+        mockMvc.perform(owner.as(get(listLocation)))
+                .andExpect(jsonPath("$.name").value("Weekly"));
 
         String groceryItemLocation = mockMvc.perform(
                         json(owner.as(post(listLocation + "/items")), TestBodies.groceryItem("Eggs")))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getHeader("Location");
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
 
         mockMvc.perform(owner.as(delete(groceryItemLocation))).andExpect(status().isNoContent());
         mockMvc.perform(owner.as(delete(listLocation))).andExpect(status().isNoContent());
@@ -120,7 +132,8 @@ class FridgeFlowIntegrationTests extends ApiIntegrationTest {
         long otherListId = createGroceryList(owner, "Party");
         long groceryItemId = addGroceryItem(owner, listId, "Eggs");
 
-        mockMvc.perform(owner.as(Paths.purchase(otherListId, groceryItemId, true))).andExpect(status().isNotFound());
+        mockMvc.perform(owner.as(Paths.purchase(otherListId, groceryItemId, true)))
+                .andExpect(status().isNotFound());
         mockMvc.perform(owner.as(delete(Paths.groceryItem(otherListId, groceryItemId))))
                 .andExpect(status().isNotFound());
 

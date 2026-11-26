@@ -1,11 +1,5 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MvcResult;
-
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,6 +10,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MvcResult;
 
 class AuthIntegrationTests extends ApiIntegrationTest {
 
@@ -29,7 +29,8 @@ class AuthIntegrationTests extends ApiIntegrationTest {
     private MvcResult login(String username, String password) throws Exception {
         return mockMvc.perform(json(post(Paths.LOGIN), """
                 {"username":"%s","password":"%s"}
-                """.formatted(username, password))).andReturn();
+                """.formatted(username, password)))
+                .andReturn();
     }
 
     private void expectAccess(String accessToken, int expectedStatus) throws Exception {
@@ -52,9 +53,11 @@ class AuthIntegrationTests extends ApiIntegrationTest {
                 .andExpect(content().string(not(containsString("password"))));
         assertEquals(false, body.contains("password"));
         assertEquals(false, user.registrationBody().contains("password"));
-        assertEquals(1, jdbcTemplate.queryForObject(
-                "select count(*) from app_user where username = ? and password like '$2%'",
-                Integer.class, user.username()));
+        assertEquals(
+                1,
+                jdbcTemplate.queryForObject(
+                        "select count(*) from app_user where username = ? and password like '$2%'",
+                        Integer.class, user.username()));
     }
 
     @Test
@@ -62,8 +65,10 @@ class AuthIntegrationTests extends ApiIntegrationTest {
         Session user = register("hash");
         String refreshToken = read(login(user.username(), PASSWORD), "$.refreshToken");
 
-        assertEquals(0, jdbcTemplate.queryForObject(
-                "select count(*) from refresh_token where token_hash = ?", Integer.class, refreshToken));
+        assertEquals(
+                0,
+                jdbcTemplate.queryForObject(
+                        "select count(*) from refresh_token where token_hash = ?", Integer.class, refreshToken));
     }
 
     @Test
@@ -78,16 +83,18 @@ class AuthIntegrationTests extends ApiIntegrationTest {
 
         assertNotEquals(firstRefresh, secondRefresh);
         expectAccess(read(refreshed, "$.accessToken"), 200);
-        mockMvc.perform(json(post(Paths.REFRESH), refreshBody(firstRefresh)))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(json(post(Paths.REFRESH), refreshBody(firstRefresh))).andExpect(status().isUnauthorized());
     }
 
     @Test
     void reusingAnAlreadyRotatedRefreshTokenEndsEverySessionOfThatUser() throws Exception {
         Session user = register("reuse");
         String stolen = read(login(user.username(), PASSWORD), "$.refreshToken");
-        String legitimate = read(mockMvc.perform(json(post(Paths.REFRESH), refreshBody(stolen)))
-                .andExpect(status().isOk()).andReturn(), "$.refreshToken");
+        String legitimate = read(
+                mockMvc.perform(json(post(Paths.REFRESH), refreshBody(stolen)))
+                        .andExpect(status().isOk())
+                        .andReturn(),
+                "$.refreshToken");
 
         mockMvc.perform(json(post(Paths.REFRESH), refreshBody(stolen))).andExpect(status().isUnauthorized());
 
@@ -126,7 +133,9 @@ class AuthIntegrationTests extends ApiIntegrationTest {
         String oldRefresh = read(oldLogin, "$.refreshToken");
         String newPassword = "a-brand-new-password";
 
-        mockMvc.perform(json(put(Paths.PASSWORD).header(HttpHeaders.AUTHORIZATION, "Bearer " + oldAccess), """
+        mockMvc.perform(json(
+                        put(Paths.PASSWORD).header(HttpHeaders.AUTHORIZATION, "Bearer " + oldAccess),
+                        """
                         {"oldPassword":"%s","newPassword":"%s"}
                         """.formatted(PASSWORD, newPassword)))
                 .andExpect(status().isNoContent());
@@ -144,8 +153,7 @@ class AuthIntegrationTests extends ApiIntegrationTest {
 
         mockMvc.perform(json(user.as(put(Paths.PASSWORD)), """
                         {"oldPassword":"not-my-password","newPassword":"a-brand-new-password"}
-                        """))
-                .andExpect(status().isBadRequest());
+                        """)).andExpect(status().isBadRequest());
 
         expectAccess(user.token(), 200);
         assertEquals(200, login(user.username(), PASSWORD).getResponse().getStatus());

@@ -1,8 +1,5 @@
 package com.example.smartfridge.api;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -11,6 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 class ErrorHandlingIntegrationTests extends ApiIntegrationTest {
 
@@ -50,22 +50,19 @@ class ErrorHandlingIntegrationTests extends ApiIntegrationTest {
     @Test
     void wrongPathVariableTypeReturns400() throws Exception {
         Session user = register("typed");
-        mockMvc.perform(user.as(get(Paths.ITEMS + "/not-a-number")))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(user.as(get(Paths.ITEMS + "/not-a-number"))).andExpect(status().isBadRequest());
     }
 
     @Test
     void unsupportedMethodReturns405() throws Exception {
         Session user = register("method");
-        mockMvc.perform(user.as(delete(Paths.ME)))
-                .andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(user.as(delete(Paths.ME))).andExpect(status().isMethodNotAllowed());
     }
 
     @Test
     void unknownRouteReturns404() throws Exception {
         Session user = register("route");
-        mockMvc.perform(user.as(get("/api/v1/does-not-exist")))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(user.as(get("/api/v1/does-not-exist"))).andExpect(status().isNotFound());
     }
 
     @Test
@@ -86,7 +83,9 @@ class ErrorHandlingIntegrationTests extends ApiIntegrationTest {
                         {"username":"%s","password":"definitely-wrong"}
                         """.formatted(existing.username())))
                 .andExpect(status().isUnauthorized())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         mockMvc.perform(json(post(Paths.LOGIN), """
                         {"username":"%s","password":"definitely-wrong"}
                         """.formatted(uniqueName("ghost"))))

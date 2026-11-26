@@ -18,15 +18,21 @@ public class GroceryItem extends AuditedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;
+
     @Column(nullable = false, length = FieldLimits.NAME)
     private String name;
+
     @Column(length = FieldLimits.DESCRIPTION)
     private String description;
+
     @Column(nullable = false)
     private Integer quantity;
+
     @Column(length = FieldLimits.CATEGORY)
     private String category;
+
     private boolean purchased = false;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "grocery_list_id", nullable = false)
     @DiffIgnore

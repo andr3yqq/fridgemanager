@@ -8,16 +8,15 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.net.URI;
-import java.time.LocalDate;
-import java.util.List;
 
 /** The caller's own fridge. A user belongs to at most one fridge, so it is addressed without an ID. */
 @RestController
@@ -61,7 +60,8 @@ public class FridgeController {
     @PostMapping("/invites")
     public ResponseEntity<FridgeInvitesDto> inviteUser(@Valid @RequestBody InviteRequest request) {
         FridgeInvitesDto invite = fridgeService.inviteUser(request.username());
-        return ResponseEntity.created(URI.create(ApiPaths.INVITES + "/" + invite.getId())).body(invite);
+        return ResponseEntity.created(URI.create(ApiPaths.INVITES + "/" + invite.getId()))
+                .body(invite);
     }
 
     @GetMapping("/items")
@@ -89,8 +89,8 @@ public class FridgeController {
 
     /** Full replace: every field of the item is set from the body, which must carry the version last read. */
     @PutMapping("/items/{id}")
-    public ResponseEntity<ItemRecordDto> updateItem(@PathVariable @Positive Long id,
-                                                    @Valid @RequestBody ItemRecordDto itemRecordDto) {
+    public ResponseEntity<ItemRecordDto> updateItem(
+            @PathVariable @Positive Long id, @Valid @RequestBody ItemRecordDto itemRecordDto) {
         return ResponseEntity.ok(fridgeService.updateItem(id, itemRecordDto));
     }
 
@@ -102,16 +102,17 @@ public class FridgeController {
 
     /** 200 with the updated item, or 204 when the last unit was consumed and the item was removed. */
     @PostMapping("/items/{id}/consume")
-    public ResponseEntity<ItemRecordDto> consumeItem(@PathVariable @Positive Long id,
-                                                     @Valid @RequestBody QuantityChangeRequest request) {
-        return fridgeService.consumeItem(id, request.amount())
+    public ResponseEntity<ItemRecordDto> consumeItem(
+            @PathVariable @Positive Long id, @Valid @RequestBody QuantityChangeRequest request) {
+        return fridgeService
+                .consumeItem(id, request.amount())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping("/items/{id}/restock")
-    public ResponseEntity<ItemRecordDto> restockItem(@PathVariable @Positive Long id,
-                                                     @Valid @RequestBody QuantityChangeRequest request) {
+    public ResponseEntity<ItemRecordDto> restockItem(
+            @PathVariable @Positive Long id, @Valid @RequestBody QuantityChangeRequest request) {
         return ResponseEntity.ok(fridgeService.restockItem(id, request.amount()));
     }
 

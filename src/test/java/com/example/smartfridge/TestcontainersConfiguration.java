@@ -1,13 +1,12 @@
 package com.example.smartfridge;
 
+import java.security.SecureRandom;
+import java.util.Base64;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-
-import java.security.SecureRandom;
-import java.util.Base64;
 
 /**
  * Runs integration tests against a real PostgreSQL started by Testcontainers, so the Flyway

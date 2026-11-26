@@ -15,6 +15,7 @@ public class GroceryListCreateDto {
     @NotBlank
     @Size(max = FieldLimits.NAME)
     private String name;
+
     @Size(max = FieldLimits.DESCRIPTION)
     private String description;
 }
