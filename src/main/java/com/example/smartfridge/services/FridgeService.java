@@ -257,6 +257,56 @@ public class FridgeService {
         return fridgeMapper.toFridgeDto(saved);
     }
 
+    /** Everyone who shares the caller's fridge. */
+    @Transactional(readOnly = true)
+    public Page<FridgeMemberDto> getMembers(Pageable pageable) {
+        SortAllowlist.require(pageable, SortAllowlist.MEMBERS);
+        Fridge fridge = userUtils.getCurrentUserFridge();
+        Long ownerId = fridge.getOwner().getId();
+        return userRepository
+                .findAllByFridge(fridge, pageable)
+                .map(member -> new FridgeMemberDto(
+                        member.getId(), member.getUsername(), member.getId().equals(ownerId)));
+    }
+
+    /**
+     * Hands the fridge over to another member. The previous owner stays in the fridge as an ordinary member
+     * and can leave afterwards. The fridge always has exactly one owner.
+     */
+    @Transactional
+    public FridgeDto transferOwnership(Long newOwnerId) {
+        User user = userUtils.getUserFromAuthentication();
+        Fridge fridge = userUtils.getCurrentUserFridge();
+        if (!user.getId().equals(fridge.getOwner().getId())) {
+            throw new UserIsNotOwnerOfFridgeException("User is not the owner of the fridge");
+        }
+        if (user.getId().equals(newOwnerId)) {
+            throw new InvalidRequestException("User already owns the fridge");
+        }
+        // Someone outside this fridge is reported exactly like a user who does not exist.
+        User newOwner = userRepository
+                .findById(newOwnerId)
+                .filter(candidate -> candidate.getFridge() != null
+                        && candidate.getFridge().getId().equals(fridge.getId()))
+                .orElseThrow(() -> new FridgeMemberNotFoundException("Member not found"));
+        fridge.setOwner(newOwner);
+        Fridge saved = fridgeRepository.saveAndFlush(fridge);
+        fridgeActivityService.recordUserLog(
+                user,
+                AuditAction.OWNERSHIP_TRANSFERRED,
+                AuditEntityType.FRIDGE,
+                fridge,
+                fridge.getId(),
+                fridge.getName(),
+                Map.of(DetailsKeys.PREVIOUS_OWNER, user.getUsername(), DetailsKeys.NEW_OWNER, newOwner.getUsername()));
+        LOGGER.info(
+                "Fridge ownership transferred: fridgeId={}, previousOwnerId={}, newOwnerId={}",
+                fridge.getId(),
+                user.getId(),
+                newOwner.getId());
+        return fridgeMapper.toFridgeDto(saved);
+    }
+
     @Transactional
     public void deleteFridge() {
         User user = userUtils.getUserFromAuthentication();

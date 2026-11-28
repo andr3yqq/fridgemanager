@@ -5,6 +5,7 @@ public enum AuditAction {
     ITEM_UPDATED,
     ITEM_DELETED,
     FRIDGE_UPDATED,
+    OWNERSHIP_TRANSFERRED,
     USER_JOINED,
     USER_LEFT,
     USER_UPDATED,

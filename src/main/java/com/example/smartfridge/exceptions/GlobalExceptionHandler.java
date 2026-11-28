@@ -40,6 +40,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({
         UsernameNotFoundException.class,
         FridgeNotFoundException.class,
+        FridgeMemberNotFoundException.class,
         ItemNotFoundException.class,
         UserDoesNotHaveFridgeException.class,
         GroceryItemNotFoundException.class,

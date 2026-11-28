@@ -1,0 +1,7 @@
+-- New activity type for handing a fridge over to another member.
+ALTER TABLE fridge_user_log DROP CONSTRAINT fridge_user_log_action_check;
+ALTER TABLE fridge_user_log ADD CONSTRAINT fridge_user_log_action_check CHECK (action IN (
+    'ITEM_CREATED', 'ITEM_UPDATED', 'ITEM_DELETED', 'FRIDGE_UPDATED', 'OWNERSHIP_TRANSFERRED',
+    'USER_JOINED', 'USER_LEFT', 'USER_UPDATED', 'USER_INVITED',
+    'GROCERY_LIST_CREATED', 'GROCERY_LIST_UPDATED', 'GROCERY_LIST_DELETED',
+    'GROCERY_ITEM_CREATED', 'GROCERY_ITEM_UPDATED', 'GROCERY_ITEM_DELETED', 'GROCERY_ITEM_PURCHASED'));

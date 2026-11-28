@@ -49,7 +49,19 @@ public class FridgeController {
         return ResponseEntity.noContent().build();
     }
 
-    /** The caller leaves the fridge. The owner cannot leave. */
+    @GetMapping("/members")
+    public ResponseEntity<PageResponse<FridgeMemberDto>> getMembers(
+            @PageableDefault(size = 50, sort = "username") Pageable pageable) {
+        return ResponseEntity.ok(PageResponse.of(fridgeService.getMembers(pageable)));
+    }
+
+    /** Makes another member the owner. Only the current owner may do this; they stay on as a member. */
+    @PutMapping("/owner")
+    public ResponseEntity<FridgeDto> transferOwnership(@Valid @RequestBody TransferOwnershipRequest request) {
+        return ResponseEntity.ok(fridgeService.transferOwnership(request.newOwnerId()));
+    }
+
+    /** The caller leaves the fridge. The owner has to transfer ownership first. */
     @DeleteMapping("/members/me")
     public ResponseEntity<Void> leaveFridge() {
         fridgeService.leaveFridge();

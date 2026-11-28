@@ -20,6 +20,8 @@ final class Paths {
     static final String ITEMS = FRIDGE + "/items";
     static final String ACTIVITY = FRIDGE + "/activity";
     static final String FRIDGE_INVITES = FRIDGE + "/invites";
+    static final String MEMBERS = FRIDGE + "/members";
+    static final String OWNER = FRIDGE + "/owner";
     static final String INVITES = V1 + "/invites";
     static final String GROCERY_LISTS = V1 + "/grocery-lists";
     static final String TOKEN_JSON_PATH = "$.accessToken";

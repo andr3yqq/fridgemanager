@@ -10,6 +10,8 @@ import com.example.smartfridge.entities.Fridge;
 import com.example.smartfridge.entities.FridgeInvites;
 import com.example.smartfridge.entities.ItemRecord;
 import com.example.smartfridge.entities.User;
+import com.example.smartfridge.enums.AuditAction;
+import com.example.smartfridge.enums.AuditEntityType;
 import com.example.smartfridge.enums.FridgeInviteStatus;
 import com.example.smartfridge.exceptions.*;
 import com.example.smartfridge.mappers.FridgeInvitesMapper;
@@ -30,6 +32,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.javers.core.Javers;
 import org.javers.core.JaversBuilder;
@@ -722,6 +725,75 @@ class FridgeServiceTests {
         assertEquals(FridgeInviteStatus.INVITED, invite.getStatus());
         verify(fridgeInvitesRepository, never()).save(any());
         verifyNoInteractions(userRepository, userMapper, fridgeActivityService);
+    }
+
+    @Test
+    void transferOwnershipMakesAnotherMemberTheOwnerAndRecordsIt() {
+        otherUser.setFridge(fridge);
+        FridgeDto expected = new FridgeDto();
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
+        when(userRepository.findById(otherUser.getId())).thenReturn(Optional.of(otherUser));
+        when(fridgeRepository.saveAndFlush(fridge)).thenReturn(fridge);
+        when(fridgeMapper.toFridgeDto(fridge)).thenReturn(expected);
+
+        assertSame(expected, fridgeService.transferOwnership(otherUser.getId()));
+
+        assertSame(otherUser, fridge.getOwner());
+        assertSame(fridge, user.getFridge());
+        verify(fridgeActivityService)
+                .recordUserLog(
+                        user,
+                        AuditAction.OWNERSHIP_TRANSFERRED,
+                        AuditEntityType.FRIDGE,
+                        fridge,
+                        fridge.getId(),
+                        fridge.getName(),
+                        Map.of("previousOwner", "current", "newOwner", "other"));
+    }
+
+    @Test
+    void transferOwnershipRejectsCallerWhoIsNotTheOwner() {
+        fridge.setOwner(otherUser);
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
+
+        assertThrows(UserIsNotOwnerOfFridgeException.class, () -> fridgeService.transferOwnership(3L));
+
+        assertSame(otherUser, fridge.getOwner());
+        verifyNoInteractions(userRepository, fridgeRepository, fridgeActivityService);
+    }
+
+    @Test
+    void transferOwnershipRejectsTransferToSelf() {
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
+
+        assertThrows(InvalidRequestException.class, () -> fridgeService.transferOwnership(user.getId()));
+
+        assertSame(user, fridge.getOwner());
+        verifyNoInteractions(userRepository, fridgeRepository, fridgeActivityService);
+    }
+
+    @Test
+    void transferOwnershipRejectsUsersOutsideTheFridge() {
+        Fridge otherFridge = new Fridge();
+        otherFridge.setId(11L);
+        otherUser.setFridge(otherFridge);
+        User withoutFridge = new User();
+        withoutFridge.setId(3L);
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
+        when(userRepository.findById(otherUser.getId())).thenReturn(Optional.of(otherUser));
+        when(userRepository.findById(3L)).thenReturn(Optional.of(withoutFridge));
+        when(userRepository.findById(4L)).thenReturn(Optional.empty());
+
+        for (Long outsiderId : List.of(otherUser.getId(), 3L, 4L)) {
+            assertThrows(FridgeMemberNotFoundException.class, () -> fridgeService.transferOwnership(outsiderId));
+        }
+
+        assertSame(user, fridge.getOwner());
+        verifyNoInteractions(fridgeRepository, fridgeActivityService);
     }
 
     private void accessItem(String operation, Long itemId) {

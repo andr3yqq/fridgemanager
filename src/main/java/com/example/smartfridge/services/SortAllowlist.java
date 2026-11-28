@@ -13,6 +13,7 @@ final class SortAllowlist {
             Set.of("name", "category", "quantity", "price", "expirationDate", "buyingDate", "createdAt");
     static final Set<String> GROCERY_LISTS = Set.of("name", "createdAt");
     static final Set<String> GROCERY_ITEMS = Set.of("name", "category", "quantity", "purchased", "createdAt");
+    static final Set<String> MEMBERS = Set.of("username");
     static final Set<String> INVITES = Set.of("createdAt", "expiresAt");
 
     private SortAllowlist() {}
