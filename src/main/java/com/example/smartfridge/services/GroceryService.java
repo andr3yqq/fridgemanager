@@ -162,8 +162,13 @@ public class GroceryService {
         if (user.getFridge() == null) {
             throw new UserDoesNotHaveFridgeException("User does not have a fridge");
         }
+        String name = groceryListName.strip();
+        if (groceryListRepository.existsByFridgeIdAndNameIgnoreCase(
+                user.getFridge().getId(), name)) {
+            throw new GroceryListNameTakenException(name);
+        }
         GroceryList groceryList = new GroceryList();
-        groceryList.setName(groceryListName.strip());
+        groceryList.setName(name);
         groceryList.setDescription(description == null ? null : description.strip());
         groceryList.setFridge(user.getFridge());
         groceryList.setUser(user);
@@ -175,6 +180,14 @@ public class GroceryService {
         GroceryList groceryList = validateListOwnership(id);
         VersionCheck.requireCurrentVersion(
                 GroceryList.class, id, groceryListDto.getVersion(), groceryList.getVersion());
+        String name = groceryListDto.getName() == null
+                ? null
+                : groceryListDto.getName().strip();
+        if (name != null
+                && groceryListRepository.existsByFridgeIdAndNameIgnoreCaseAndIdNot(
+                        groceryList.getFridge().getId(), name, id)) {
+            throw new GroceryListNameTakenException(name);
+        }
         groceryListMapper.updateGroceryListFromDto(groceryListDto, groceryList);
         GroceryList saved = groceryListRepository.save(groceryList);
         groceryListRepository.flush();

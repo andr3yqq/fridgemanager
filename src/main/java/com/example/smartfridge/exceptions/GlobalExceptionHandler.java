@@ -56,7 +56,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         InviteConflictException.class,
         UserAlreadyExistsException.class,
         UserAlreadyHasFridgeException.class,
-        InsufficientQuantityException.class
+        InsufficientQuantityException.class,
+        GroceryListNameTakenException.class
     })
     public ProblemDetail handleConflictException(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());

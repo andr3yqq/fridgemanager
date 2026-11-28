@@ -384,6 +384,37 @@ class GroceryServiceTests {
                 () -> groceryService.copyPurchasedItemsToFridge(groceryList.getId(), List.of()));
     }
 
+    @Test
+    void createListRejectsANameAlreadyUsedInTheSameFridge() {
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(groceryListRepository.existsByFridgeIdAndNameIgnoreCase(fridge.getId(), "Weekly shopping"))
+                .thenReturn(true);
+
+        assertThrows(
+                GroceryListNameTakenException.class,
+                () -> groceryService.createList("  Weekly shopping ", "For this week"));
+
+        verify(groceryListRepository, never()).save(any());
+    }
+
+    @Test
+    void updateListRejectsRenamingToANameUsedByAnotherListOfTheFridge() {
+        GroceryListDto update = new GroceryListDto();
+        update.setName("Party");
+        update.setVersion(7L);
+        groceryList.setVersion(7L);
+        when(userUtils.getUserFromAuthentication()).thenReturn(user);
+        when(groceryListRepository.findById(groceryList.getId())).thenReturn(Optional.of(groceryList));
+        when(groceryListRepository.existsByFridgeIdAndNameIgnoreCaseAndIdNot(
+                        fridge.getId(), "Party", groceryList.getId()))
+                .thenReturn(true);
+
+        assertThrows(GroceryListNameTakenException.class, () -> groceryService.updateList(groceryList.getId(), update));
+
+        verify(groceryListRepository, never()).save(any());
+        verifyNoInteractions(groceryListMapper);
+    }
+
     private void givenCurrentFridge() {
         when(userUtils.getCurrentUserFridge()).thenReturn(fridge);
     }

@@ -91,7 +91,7 @@ All routes are under `/api/v1`. The generated reference with every request and r
 | --- | --- |
 | Authentication | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` |
 | Account | `GET /users/me`, `PUT /users/me/password` |
-| Fridge | `GET`, `POST`, `PATCH`, `DELETE /fridge`; `DELETE /fridge/members/me` (leave); `GET /fridge/activity` |
+| Fridge | `GET`, `POST`, `PATCH`, `DELETE /fridge`; `GET /fridge/members`; `PUT /fridge/owner` (transfer ownership); `DELETE /fridge/members/me` (leave); `GET /fridge/activity` |
 | Fridge items | `GET`, `POST /fridge/items`; `GET`, `PUT`, `DELETE /fridge/items/{id}`; `POST /fridge/items/{id}/consume`, `/restock`; `GET /fridge/items/{id}/history` |
 | Invitations | `POST /fridge/invites` (owner invites); `GET /invites` (mine); `POST /invites/{id}/accept` |
 | Grocery lists | `GET`, `POST /grocery-lists`; `GET`, `PUT`, `DELETE /grocery-lists/{listId}`; `GET /grocery-lists/{listId}/history`; `POST /grocery-lists/{listId}/move-to-fridge` |
@@ -169,8 +169,9 @@ curl -s -X POST $API/auth/refresh -H 'Content-Type: application/json' \
 
 - The user who creates a fridge is its owner. Only the owner can invite people, change the fridge's name and
   time zone, or delete the fridge.
-- The owner cannot leave the fridge, so a fridge is never without an owner. Deleting the fridge removes all of
-  its data, including its change history, and frees its members.
+- A fridge always has exactly one owner. The owner cannot leave, but can hand the fridge over to another member
+  (`PUT /fridge/owner`), after which they are an ordinary member and can leave.
+- Deleting the fridge removes all of its data, including its change history, and frees its members.
 - Any member can add and change fridge items and add grocery lists. A grocery list and its items can be changed
   or deleted by the list's creator and by the fridge owner; every member can add items to it and mark them
   purchased.
@@ -186,6 +187,8 @@ curl -s -X POST $API/auth/refresh -H 'Content-Type: application/json' \
   different expiration dates.
 - Prices are exact decimals with two fraction digits.
 - Categories are free text. There are no units of measure.
+- A grocery list's name is unique within its household, ignoring letter case. Different households can use the
+  same name.
 
 ### Dates and time zones
 
@@ -206,7 +209,7 @@ curl -s -X POST $API/auth/refresh -H 'Content-Type: application/json' \
 
 - The frontend has not been updated to the `/api/v1` routes and the new request and response shapes.
 - A user can belong to only one fridge.
-- The owner cannot remove another member or hand ownership to someone else.
+- The owner cannot remove another member; a member can only leave on their own.
 - There is no email: invitations are only visible in the app, and there is no password reset or email
   verification.
 - Rate-limit counters are kept in memory per instance. With several instances the effective limit is multiplied

@@ -11,4 +11,8 @@ import org.springframework.stereotype.Repository;
 @JaversSpringDataAuditable
 public interface GroceryListRepository extends JpaRepository<GroceryList, Long> {
     Page<GroceryList> findAllByFridgeId(Long fridgeId, Pageable pageable);
+
+    boolean existsByFridgeIdAndNameIgnoreCase(Long fridgeId, String name);
+
+    boolean existsByFridgeIdAndNameIgnoreCaseAndIdNot(Long fridgeId, String name, Long id);
 }
